@@ -207,18 +207,18 @@ Full-screen robot, ZYPKRON heading, one-sentence explanation, "Encrypt a message
 Two modes, message box, password with show/hide, strength hint, AES switch, result box, copy, download `.txt`, open file, clear all. Below the result, show the four real paths.
 
 **Encrypt sequence, about 6 seconds:**
-1. Letters lift off the text box, become 3D glyphs and stream into the visor.
-2. The chest opens. The glyphs become bytes entering the core.
+1. Letters lift off the text box and fly into the chest hexagon.
+2. The camera moves to the hexagon and its plates slide open.
 3. Each of the four rings spins in turn, while energy visits the six nodes in the **real path order** for that round.
 4. The Vernam step appears as two streams crossing.
 5. If AES is on, a second outer shell closes around the core.
-6. The armour locks with a small camera impact, and the ciphertext appears.
+6. The plates close with a small heavy impact, the eyes flash orange, the camera returns, and the ciphertext appears letter by letter.
 
 **Decrypt:** the real reverse sequence in `ion` blue, ending with the readable message.
 
-**Wrong password:** the visor turns red, the robot recoils, the core seals, and "ACCESS DENIED" appears with the exact text from section 3.6. No fast flashing: at most two pulses per second.
+**Wrong password:** the plates shut, the eyes and the core turn red, and "ACCESS DENIED" appears with the exact text from section 3.6. No fast flashing: at most two pulses per second.
 
-The real result is available as soon as the calculation finishes. Include **Skip animation** and an "instant mode" switch. Animation must never delay copying or change the result.
+The animation plays every time by default, and the result appears at its end (changed by the user on 2026-12-27; before, the result never waited). **Skip animation** is visible during the whole animation and shows the result immediately. Keep the "instant mode" switch, off by default. With reduced motion or without WebGL, the result appears directly. A second click cannot start the animation twice. The animation never changes the result.
 
 ### 6.3 Graph View `/visualize`
 Six machined 3D nodes with allowed connections drawn and the two forbidden pairs marked. The user enters a sample message and password, then energy follows the real path. Controls: play, pause, next, previous, speed, round. A side panel shows the current cipher, what it does, and bytes before and after in hex. A **Compare passwords** mode shows two paths side by side using the same demo salt. Tell users not to enter a real password here.

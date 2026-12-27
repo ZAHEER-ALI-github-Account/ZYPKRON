@@ -1,6 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+/** The result appears at the end of the animation, about 6 seconds after the press. */
+const AFTER_ANIMATION = { timeout: 20_000 };
+
 const PATHS = ["/", "/app", "/visualize", "/lab", "/about"];
 
 async function violations(page: Page) {
@@ -45,7 +48,7 @@ test("a message can be encrypted with the keyboard only", async ({ page }) => {
   for (let i = 0; i < 6 && !(await password.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press("Tab");
   await page.keyboard.type("keyboard-password");
   await page.keyboard.press("Enter");
-  await expect(page.getByTestId("result")).toHaveText(/^WlBLMQ/);
+  await expect(page.getByTestId("result")).toHaveText(/^WlBLMQ/, AFTER_ANIMATION);
   await expect(page.getByRole("status").filter({ hasText: "Message encrypted." })).toBeAttached();
 });
 

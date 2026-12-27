@@ -1,18 +1,16 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
-import type { ChestDrive, DrawCore } from "@/components/robot/chest-core";
+import type { ChestDrive } from "@/components/robot/chest-core";
+import { ChestRobot } from "@/components/robot/chest-robot";
 import type { RobotLight } from "@/components/robot/renderer";
-import { RobotCanvas, type Frame } from "@/components/robot/robot-canvas";
+import type { Frame } from "@/components/robot/robot-canvas";
 import { useMedia } from "@/components/ui/use-media";
 import type { Trace } from "@/lib/graphlock/trace";
 import type { Moment } from "@/lib/sequence";
 import styles from "./home.module.css";
 import { useInView, useSample } from "./sample";
 import { GraphStep, PasswordStep, RoundsStep, SealStep } from "./steps";
-
-const ChestCore = dynamic(() => import("@/components/robot/chest-core"), { ssr: false });
 
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 const ease = (a: number, b: number, x: number) => {
@@ -49,6 +47,7 @@ function walk(trace: Trace, from: number, to: number, seconds: number, time: num
     k: place % 1,
     step: trace.steps[index],
     previous: index > from ? trace.steps[index - 1] : null,
+    near: 1,
     open: 1,
     shell: 0,
   };
@@ -61,13 +60,9 @@ export function ChestSection() {
   const [failed, setFailed] = useState(false);
   const [chapter, setChapter] = useState(0);
   const [step, setStep] = useState(-1);
-  /** Width of the robot picture when the camera is nearest. */
-  const [size, setSize] = useState(0);
   const trace = useSample((s) => s.trace);
   const text = useRef<HTMLDivElement>(null);
-  const layer = useRef<HTMLDivElement>(null);
-  const core = useRef<DrawCore | null>(null);
-  const motion = useRef({ p: -1, step: -1, chapter: 0, since: 0, hit: 0, warm: 0 });
+  const motion = useRef({ p: -1, step: -1, chapter: 0, since: 0, hit: 0 });
   const drive = useRef<ChestDrive>({
     pose: { open: 0, spread: 0, shell: 0, pulse: 1 },
     // A little redder than the lamps, because strong 3D light shifts towards yellow.
@@ -86,7 +81,6 @@ export function ChestSection() {
     m.p = m.p < 0 ? goal : m.p + (goal - m.p) * (1 - Math.exp(-7 * dt));
     const p = m.p;
     const largest = aim(light, el.clientWidth, innerHeight, ease(0.1, 0.3, p) * (1 - ease(0.88, 0.99, p)), text.current?.offsetTop ?? 0);
-    if (largest !== size) setSize(largest);
     light.slide = ease(0.25, 0.4, p) * (1 - ease(0.81, 0.91, p));
 
     const now4 = TURNS.filter((t) => p > t).length;
@@ -120,14 +114,7 @@ export function ChestSection() {
     light.lines = 1 + 0.5 * light.slide;
     light.eyes = 1 + 0.5 * (1 - ease(0.05, 0.2, p));
     light.core = 1 + 0.4 * Math.sin(now * 1.7) * (1 - light.slide) * ease(0.1, 0.3, p);
-  }
-
-  function onDrawn({ light, now }: Frame) {
-    // When the chest is shut, the last picture of the core must not show behind the robot.
-    if (layer.current) layer.current.style.visibility = light.slide > 0 ? "visible" : "hidden";
-    if (!core.current) return;
-    // The first pictures take longest, so they are drawn before anyone can see them.
-    if (light.slide > 0 || motion.current.warm++ < 4) core.current(light, section.current?.clientWidth ?? innerWidth, now);
+    return largest;
   }
 
   const texts = [PasswordStep, GraphStep, RoundsStep, SealStep];
@@ -135,12 +122,7 @@ export function ChestSection() {
     <section ref={section} className={styles.chest} data-still={still || undefined} data-chapter={chapter} aria-labelledby="how-title">
       <div className={styles.chestView}>
         {near && !still && (
-          <>
-            <div ref={layer} className={styles.chestLayer} style={{ visibility: "hidden" }}>
-              {size > 0 && <ChestCore size={size} drive={drive} onCreated={(draw) => void (core.current = draw)} />}
-            </div>
-            <RobotCanvas closeUp className={styles.chestLayer} onFrame={onFrame} onDrawn={onDrawn} onReady={(ok) => !ok && setFailed(true)} />
-          </>
+          <ChestRobot kind="chest" className={styles.chestLayer} drive={drive} onFrame={onFrame} onReady={(ok) => !ok && setFailed(true)} />
         )}
         <div className={styles.chestShade} />
         <div ref={text} className={styles.chestText}>

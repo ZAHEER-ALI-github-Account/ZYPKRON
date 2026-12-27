@@ -183,7 +183,7 @@ export function Core({ geometry, materials, pose: poseRef, reduced, moment: mome
         <mesh material={materials.copper} position={[0, 0, 0.02]}>
           <torusGeometry args={[0.042, 0.007, 16, 64]} />
         </mesh>
-        <mesh material={materials.glow} position={[0, 0, 0.012]}>
+        <mesh name="core-light" material={materials.glow} position={[0, 0, 0.012]}>
           <sphereGeometry args={[0.03, 40, 24]} />
         </mesh>
         <pointLight ref={lamp} position={[0, 0, 0.14]} distance={1.5} decay={2} />

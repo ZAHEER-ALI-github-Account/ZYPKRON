@@ -1,4 +1,4 @@
-// Phase 6 pictures: animations, 3D graph, Lab ring, exploded view. Usage: node scripts/sequence-shots.mjs [1440|360] [app graph lab about]
+// Phase 6 pictures: 3D graph, Lab ring, exploded view. Usage: node scripts/sequence-shots.mjs [1440|360] [graph lab about]
 import { mkdirSync } from "node:fs";
 import { chromium } from "@playwright/test";
 
@@ -25,62 +25,6 @@ const open = async (path) => {
   return page;
 };
 const shot = (page, n) => page.screenshot({ path: `screenshots/seq/${n}-${name}.png` });
-/** Freezes the animation at a moment by moving its start time, so slow screenshots do not matter. */
-const at = async (page, seconds, n) => {
-  await page.evaluate((s) => {
-    clearInterval(window.hold);
-    window.hold = setInterval(() => window.zpkLive.sequence && (window.zpkLive.sequence.from = performance.now() - s * 1000), 4);
-  }, seconds);
-  await page.waitForTimeout(1100);
-  await shot(page, n);
-};
-const keep = (page) =>
-  page.evaluate(() => {
-    // Keeps the animation from ending while pictures are taken.
-    const real = window.setTimeout;
-    window.setTimeout = (f, ms, ...a) => real(f, ms > 1500 && ms < 8000 ? 1e8 : ms, ...a);
-  });
-
-if (wants("app")) {
-  const app = await open("/app");
-  await keep(app);
-  await app.getByLabel("Message", { exact: true }).fill("Meet me at the old harbour at nine, سلام");
-  await app.getByLabel("Password", { exact: true }).fill("harbour-lights-42");
-  await app.getByRole("button", { name: "Encrypt", exact: true }).click();
-  await app.getByText("Skip animation").waitFor();
-  const beats = await app.evaluate(() => window.zpkLive.sequence.data.beats.map((b) => [b.kind, b.start, b.duration, b.index]));
-  const mid = (kind, k = 0.5) => {
-    const b = beats.find((x) => x[0] === kind);
-    return b[1] + b[2] * k;
-  };
-  const step = (i, k = 0.6) => {
-    const b = beats.find((x) => x[3] === i);
-    return b[1] + b[2] * k;
-  };
-  await at(app, mid("lift", 0.45), "enc1");
-  await at(app, mid("open", 0.6), "enc2");
-  await at(app, step(7), "enc3");
-  await at(app, step(17), "enc4");
-  await at(app, step(28, 0.5), "enc5");
-  await at(app, mid("shell", 0.75), "enc6");
-  await app.getByText("Skip animation").click();
-  await app.waitForTimeout(1200);
-  await shot(app, "enc7");
-  await app.getByRole("button", { name: "Try decrypting it" }).click();
-  await app.getByRole("button", { name: "Decrypt", exact: true }).click();
-  await app.getByText("Skip animation").waitFor();
-  const dbeats = await app.evaluate(() => window.zpkLive.sequence.data.beats.map((b) => [b.kind, b.start, b.duration]));
-  const emerge = dbeats.find((b) => b[0] === "emerge");
-  await at(app, emerge[1] - 0.25, "dec1");
-  await at(app, emerge[1] + 0.65, "dec2");
-  await app.getByText("Skip animation").click();
-  await app.getByLabel("Password", { exact: true }).fill("wrong");
-  await app.getByRole("button", { name: "Decrypt", exact: true }).click();
-  await app.getByText("Skip animation").waitFor();
-  await at(app, 0.8, "den1");
-  await at(app, 1.6, "den2");
-  await app.close();
-}
 
 if (wants("graph")) {
   const graph = await open("/visualize");

@@ -50,4 +50,16 @@ export const STEP_INFO: Record<StepId, StepInfo> = {
   },
 };
 
+/** Short cipher names, for labels next to a node. */
+export const CIPHER_NAME: Record<StepId, string> = {
+  V: "Vigenere",
+  K: "Keyword",
+  P: "Playfair",
+  H: "Hill",
+  R: "Rail Fence",
+  O: "Route",
+  VIC: "VIC chain",
+  VERNAM: "Vernam keystream",
+};
+
 export const nodeLabel = (id: NodeId) => `${id} ${STEP_INFO[id].source}`;

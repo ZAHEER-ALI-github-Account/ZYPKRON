@@ -112,16 +112,26 @@ function Scene({ drive, box, onCreated }: { drive: RefObject<ChestDrive>; box: R
   const [target] = useState(() => new THREE.Object3D());
 
   useEffect(() => {
-    created((light, screen, now) => {
-      if (!box.current) return;
-      Object.assign(pose.current, drive.current.pose);
-      pose.current.light.setRGB(...drive.current.tint, THREE.SRGBColorSpace);
-      drawCore(get(), box.current, screen, light, now);
+    let gone = false;
+    const { gl, scene, camera } = get();
+    // The first visit has to build the shaders. The browser does that beside the page, so nothing freezes.
+    void gl.compileAsync(scene, camera).then(() => {
+      if (gone) return;
+      created((light, screen, now) => {
+        if (!box.current) return;
+        Object.assign(pose.current, drive.current.pose);
+        pose.current.light.setRGB(...drive.current.tint, THREE.SRGBColorSpace);
+        drawCore(get(), box.current, screen, light, now);
+      });
     });
+    return () => {
+      gone = true;
+    };
   }, [box, drive, get]);
 
   useFrame(({ scene }) => {
     const { light, open } = pose.current;
+    (scene.getObjectByName("core-light") as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>).material.color.copy(light);
     (scene.getObjectByName("lip") as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>).material.color.copy(light).multiplyScalar(0.3 + open * 0.9);
   });
 

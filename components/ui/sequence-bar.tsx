@@ -1,26 +1,28 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { currentMoment, stopSequence, useStage } from "@/components/three/stage-store";
-import { momentLabel } from "@/lib/sequence";
+import { DENIED_TEXT } from "@/lib/graphlock/errors";
+import { NODES, ROUNDS } from "@/lib/graphlock/graph";
+import { momentLabel, type Moment } from "@/lib/sequence";
+import { CIPHER_NAME } from "@/lib/steps";
 import { Button } from "./button";
 
-/** Says what the robot is showing right now, and lets the user skip it. The result is already on the page. */
+/** Says what the robot is doing: the round, the real path and the cipher at work. Skip shows the result at once. */
 export function SequenceBar() {
   const playing = useStage((s) => s.playing);
-  const label = useRef<HTMLSpanElement>(null);
+  const [moment, setMoment] = useState<Moment | null>(null);
   const progress = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     if (!playing) return;
     let frame = 0;
     const tick = () => {
-      const moment = currentMoment();
-      if (moment && label.current && progress.current) {
-        const text = momentLabel(moment);
-        if (label.current.textContent !== text) label.current.textContent = text;
-        progress.current.style.scale = `${(moment.beat.start + moment.k * moment.beat.duration) / playing.duration} 1`;
+      const next = currentMoment();
+      setMoment((now) => (now?.beat === next?.beat ? now : next));
+      if (next && progress.current && Number.isFinite(playing.duration)) {
+        progress.current.style.scale = `${(next.beat.start + next.k * next.beat.duration) / playing.duration} 1`;
       }
       frame = requestAnimationFrame(tick);
     };
@@ -29,15 +31,50 @@ export function SequenceBar() {
   }, [playing]);
 
   if (!playing) return null;
-  // Outside the page content, so the 3D view never covers it.
+  const { trace, mode } = playing;
+  const step = moment?.step ?? null;
+  const round = step && step.step !== "VERNAM" ? step.round : null;
+  const path = trace && round !== null ? (mode === "decrypt" ? [...trace.paths[round]].reverse() : trace.paths[round]) : null;
+  const denied = moment?.beat.kind === "slam" || moment?.beat.kind === "hold";
+
+  // Outside the page content, so the robot never covers it.
   return createPortal(
-    <div className="fixed inset-x-4 top-[calc(var(--stage-height)-0.75rem)] z-30 flex items-center justify-between gap-4 border border-edge bg-mid p-3 pl-4 lg:top-auto lg:right-8 lg:bottom-4 lg:left-auto lg:w-[26rem]">
+    <div className="sequence-bar" data-mode={denied ? "denied" : mode === "encrypt" ? "encrypt" : "decrypt"}>
       {/* Changes many times a second, so screen readers get the result announcement instead. */}
-      <span ref={label} data-testid="animation-step" aria-hidden="true" className="tech min-w-0" />
+      <div aria-hidden="true" className="min-w-0">
+        {denied ? (
+          <>
+            <b className="text-[#ff6b6b]">ACCESS DENIED</b>
+            <p>{DENIED_TEXT}</p>
+          </>
+        ) : (
+          <>
+            <b>{round !== null ? `Round ${round + 1} of ${ROUNDS}` : (moment && !step && momentLabel(moment)) || (step ? "Last step" : "Getting ready")}</b>
+            {path ? (
+              <ol data-chain={round! + 1}>
+                {path.map((node) => (
+                  <li key={node} data-on={node === step?.step || undefined}>
+                    {node}
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <ol>
+                {NODES.map((node) => (
+                  <li key={node} data-idle="" />
+                ))}
+              </ol>
+            )}
+          </>
+        )}
+        <span data-testid="animation-step" className={step ? "" : "sr-only"} data-cipher={step ? CIPHER_NAME[step.step] : undefined}>
+          {moment ? momentLabel(moment) : ""}
+        </span>
+      </div>
       <Button onClick={stopSequence} className="shrink-0">
-        Skip animation
+        Skip<span className="sr-only"> animation</span>
       </Button>
-      <span ref={progress} aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 bg-hot" />
+      <span ref={progress} aria-hidden="true" className="sequence-progress" />
     </div>,
     document.body,
   );

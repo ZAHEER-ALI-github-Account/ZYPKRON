@@ -3,9 +3,9 @@
  * at a moment in time, and every encryption step comes from the real trace, in its real order.
  */
 import type { Trace, TraceStep } from "./graphlock/trace";
-import { STEP_INFO } from "./steps";
+import { CIPHER_NAME } from "./steps";
 
-export type BeatKind = "lift" | "open" | "step" | "shell" | "lock" | "emerge" | "probe" | "seal" | "slam" | "hold";
+export type BeatKind = "lift" | "open" | "step" | "shell" | "lock" | "return" | "emerge" | "probe" | "slam" | "hold";
 
 export interface Beat {
   kind: BeatKind;
@@ -23,7 +23,7 @@ export interface Sequence {
   duration: number;
 }
 
-const SECONDS = { VIC: 0.16, node: 0.1, VERNAM: 0.55 };
+const SECONDS = { lift: 1.1, VIC: 0.15, node: 0.095, VERNAM: 0.4 };
 
 function build(mode: Sequence["mode"], trace: Trace | null, plan: [BeatKind, number, number?][]): Sequence {
   let start = 0;
@@ -42,17 +42,30 @@ const stepPlan = (trace: Trace) =>
     i,
   ]);
 
-/** The animation for a finished encryption or decryption. */
+/**
+ * Plays from the moment the button is pressed, while the real calculation runs. There is no trace yet,
+ * so it only shows the text going in, and then waits for as long as the calculation needs.
+ */
+export const waitingSequence = (mode: "encrypt" | "decrypt"): Sequence => ({
+  ...build(mode, null, [["lift", SECONDS.lift]]),
+  duration: Infinity,
+});
+
+/** The animation for a finished encryption or decryption. It begins with the same beat as `waitingSequence`. */
 export function sequenceFor(trace: Trace): Sequence {
-  const shell: [BeatKind, number][] = trace.aes ? [["shell", 0.45]] : [];
+  const shell: [BeatKind, number][] = trace.aes ? [["shell", 0.4]] : [];
+  const steps = stepPlan(trace);
   return trace.direction === "encrypt"
-    ? build("encrypt", trace, [["lift", 1.1], ["open", 0.5], ...stepPlan(trace), ...shell, ["lock", 0.45]])
-    : build("decrypt", trace, [["open", 0.5], ...shell, ...stepPlan(trace), ["emerge", 1.1], ["lock", 0.45]]);
+    ? build("encrypt", trace, [["lift", SECONDS.lift], ["open", 0.45], ...steps, ...shell, ["lock", 0.3], ["return", 0.6]])
+    : build("decrypt", trace, [["lift", SECONDS.lift], ["open", 0.45], ...shell, ...steps, ["lock", 0.3], ["emerge", 0.95]]);
 }
 
 /** A failed seal check. There is no trace, because nothing was decrypted. */
 export const deniedSequence = (): Sequence =>
-  build("denied", null, [["probe", 0.5], ["seal", 0.35], ["slam", 0.25], ["hold", 1.1]]);
+  build("denied", null, [["lift", SECONDS.lift], ["probe", 0.5], ["slam", 0.22], ["hold", 1.9]]);
+
+/** Moves the start so that a finished calculation never makes the animation jump. */
+export const joinAt = (waited: number) => Math.min(waited, SECONDS.lift);
 
 export interface Moment {
   beat: Beat;
@@ -61,7 +74,9 @@ export interface Moment {
   step: TraceStep | null;
   /** The step before this one, so energy can travel between them. */
   previous: TraceStep | null;
-  /** Chest doors, 0 closed to 1 open. */
+  /** The camera, 0 for the whole robot to 1 at the hexagon. */
+  near: number;
+  /** Hexagon plates, 0 closed to 1 open. */
   open: number;
   /** AES shell, 0 away to 1 closed. */
   shell: number;
@@ -73,44 +88,38 @@ const smooth = (x: number) => x * x * (3 - 2 * x);
 export function momentAt({ mode, trace, beats, duration }: Sequence, time: number): Moment | null {
   if (time < 0 || time >= duration) return null;
   const beat = beats.findLast((b) => b.start <= time)!;
-  const k = (time - beat.start) / beat.duration;
-  const during = (kind: BeatKind) => {
+  const k = Math.min(1, (time - beat.start) / beat.duration);
+  const during = (kind: BeatKind, from = 0, to = 1) => {
     const b = beats.find((x) => x.kind === kind);
-    return b ? smooth(Math.min(1, Math.max(0, (time - b.start) / b.duration))) : 0;
+    return b ? smooth(Math.min(1, Math.max(0, ((time - b.start) / b.duration - from) / (to - from)))) : 0;
   };
   const step = beat.index === undefined ? null : trace!.steps[beat.index];
+  const back = mode === "denied" ? during("hold", 0.45, 0.9) : mode === "encrypt" ? during("return", 0.1) : during("emerge", 0.05, 0.6);
   return {
     beat,
     k,
     step,
     previous: beat.index ? trace!.steps[beat.index - 1] : null,
-    open: mode === "denied" ? 0.55 * during("probe") * (1 - during("slam")) : during("open") * (1 - during("lock")),
-    shell:
-      mode === "denied"
-        ? during("seal")
-        : mode === "encrypt"
-          ? during("shell")
-          : trace!.aes
-            ? 1 - during("shell")
-            : 0,
+    near: during("lift", 0.3) * (1 - back),
+    open: mode === "denied" ? 0.5 * during("probe") * (1 - during("slam")) : during("open") * (1 - during("lock")),
+    shell: mode === "denied" ? 0 : mode === "encrypt" ? during("shell") : trace?.aes ? 1 - during("shell") : 0,
   };
 }
 
 const LABEL: Record<Exclude<BeatKind, "step">, string> = {
-  lift: "Reading the message",
-  open: "Opening the core",
+  lift: "Reading the text",
+  open: "Opening the chest",
   shell: "AES-256-GCM",
-  lock: "Closing the armour",
+  lock: "Closing the chest",
+  return: "Message locked",
   emerge: "Message restored",
   probe: "Checking the seal",
-  seal: "Sealing the core",
   slam: "Access denied",
   hold: "Access denied",
 };
 
 export function momentLabel({ beat, step }: Moment): string {
   if (!step) return LABEL[beat.kind as keyof typeof LABEL];
-  const info = STEP_INFO[step.step];
-  if (step.step === "VERNAM") return `${info.name}, ${info.source}`;
-  return `Round ${step.round + 1}, ${step.step}: ${info.name}`;
+  if (step.step === "VERNAM") return CIPHER_NAME.VERNAM;
+  return `Round ${step.round + 1}, ${step.step}: ${CIPHER_NAME[step.step]}`;
 }

@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { create } from "zustand";
 import { graphLock } from "@/lib/graphlock/client";
-import type { NodeId } from "@/lib/graphlock/graph";
 import type { Trace } from "@/lib/graphlock/trace";
 
-export const NAME: Record<NodeId, string> = { V: "Vigenere", K: "Keyword", P: "Playfair", H: "Hill", R: "Rail Fence", O: "Route" };
+export { CIPHER_NAME as NAME } from "@/lib/steps";
 
 /** The sample password of the Home page and its real trace. In memory only, and never used for a real message. */
 export const useSample = create<{ password: string; trace: Trace | null }>(() => ({ password: "karachi123", trace: null }));

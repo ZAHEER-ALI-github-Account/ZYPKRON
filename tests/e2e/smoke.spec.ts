@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
+/** The result appears at the end of the animation, about 6 seconds after the press. */
+const AFTER_ANIMATION = { timeout: 20_000 };
+
 const MESSAGE = "سلام 👋 ZYPKRON smoke test";
 const PASSWORD = "smoke-test-password";
 
@@ -20,18 +23,19 @@ test("encrypts, decrypts and rejects a wrong password", async ({ page }) => {
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Encrypt", exact: true }).click();
   const result = page.getByTestId("result");
-  await expect(result).toHaveText(/^WlBLMQ[\w-]+$/);
+  await expect(result).toHaveText(/^WlBLMQ[\w-]+$/, AFTER_ANIMATION);
   const token = await result.innerText();
 
   await page.getByRole("button", { name: "Try decrypting it" }).click();
   await expect(page.getByLabel("Encrypted text")).toHaveValue(token);
   await page.getByRole("button", { name: "Decrypt", exact: true }).click();
-  await expect(result).toHaveText(MESSAGE);
+  await expect(result).toHaveText(MESSAGE, AFTER_ANIMATION);
 
   await page.getByLabel("Password", { exact: true }).fill("wrong-password");
   await page.getByRole("button", { name: "Decrypt", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "ACCESS DENIED" })).toContainText(
     "Access denied: wrong password or altered message.",
+    AFTER_ANIMATION,
   );
 
   expect(requests.filter((r) => r.includes(PASSWORD) || r.includes(token) || r.startsWith("POST"))).toEqual([]);

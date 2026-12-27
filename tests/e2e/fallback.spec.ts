@@ -1,10 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 
+/** The result appears at the end of the animation, about 6 seconds after the press. */
+const AFTER_ANIMATION = { timeout: 20_000 };
+
 async function encryptWorks(page: Page) {
   await page.getByLabel("Message", { exact: true }).fill("no 3D needed");
   await page.getByLabel("Password", { exact: true }).fill("fallback-password");
   await page.getByRole("button", { name: "Encrypt", exact: true }).click();
-  await expect(page.getByTestId("result")).toHaveText(/^WlBLMQ/);
+  await expect(page.getByTestId("result")).toHaveText(/^WlBLMQ/, AFTER_ANIMATION);
 }
 
 test("shows a still robot and keeps working without WebGL", async ({ page }) => {

@@ -19,9 +19,12 @@ Spec: `build.md`. Resume from the first unchecked phase.
 
 ## Redesign (REDESIGN.md, replaces the robot and visual design of build.md)
 - [x] Step 1: theme, fonts, header, robot picture, hero. Approved by the user.
-- [x] Step 2: the full Home page with the chest opening on scroll. Waiting for the user's approval.
-- [ ] Step 3: the other four pages, encrypt, decrypt and denied scenes with the chest core, then Phase 7 quality work, new social image and README pictures.
+- [x] Step 2: the full Home page with the chest opening on scroll. Approved by the user.
+- [x] Step 2b: the encrypt, decrypt and denied animation on `/app`. Waiting for the user's approval.
+- [ ] Step 3: the rest of the other four pages, then Phase 7 quality work, new social image and README pictures.
 - [ ] Step 4: ask before GitHub and Vercel.
+- The core's shaders are compiled in the background (`compileAsync` in `chest-core.tsx`). Before that, the first visit froze for about 3 seconds.
+- On battery this laptop is slow. Browser tests then need `npx playwright test --workers=1`, with the same time limits.
 - The chest: `components/robot/renderer.ts` cuts the hexagon of the picture into six plates in the shader. `chest-core.tsx` draws the kept 3D core behind the opening, in a small canvas that follows the hexagon. `components/home/chest-section.tsx` holds the scroll timing. Both are drawn in the same frame, robot first.
 - The demo salt (Home and Graph) is `000102030405060708090a0b0c0d0e0f`, the same as `tests/vectors.json`. It was `ZYPKRON-DEMO-001`, which gave other paths. Real encryption always makes a random salt. `tests/unit/demo-salt.test.ts` checks both.
 - Speed on this laptop (charger on): 59 to 60 fps at 1440x860, also at 1.5x display scaling, and at phone size. On a low battery Windows limits every page to about 30 fps.
@@ -30,8 +33,10 @@ Spec: `build.md`. Resume from the first unchecked phase.
 
 ## Phase 6 notes
 - `lib/sequence.ts` holds the animation timing. It reads the real trace, and the robot and the tests both use it.
-- `playSequence` in `components/three/stage-store.ts` starts an animation. It does nothing with instant mode, reduced motion or no 3D.
-- Pictures: `node scripts/sequence-shots.mjs 1440 app` (or `graph`, `lab`, `about`; `360` for phone), with the dev server on 3128.
+- `startSequence` in `components/three/stage-store.ts` starts the animation at the press, and `continueSequence` goes on with the real trace and resolves at the end or at Skip. The page shows the result only then (user decision, 2026-12-27). Instant mode, reduced motion or no 3D shows it directly.
+- `components/robot/chest-robot.tsx` is the robot with the 3D core, shared by Home and `/app` (`cipher-robot.tsx`). `flying-letters.tsx` draws the letters.
+- Encrypt page pictures: `node scripts/cipher-shots.mjs 1440` (or `1366`, `390`, `360`), dev server on 3128. Speed: `node scripts/fps.mjs 1440x860 --app`.
+- Pictures: `node scripts/sequence-shots.mjs 1440 graph` (or `lab`, `about`; `360` for phone), with the dev server on 3128.
 
 ## Phase 7 notes
 - Quality levels (`components/three/scene.tsx`): 3 has the full glow effect and is only for separate graphics cards. 2 is the normal start, with a light glow (`halo.tsx`) and half-rate shadows. 1 has no shadows. 0 has lower resolution.

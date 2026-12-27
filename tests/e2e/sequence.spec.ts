@@ -47,18 +47,37 @@ function inOrder(part: string[], whole: string[]) {
   return true;
 }
 
+/** Watches the whole animation. The result must not be on the page before it ends, and Skip must be there all the time. */
+async function waitForEnd(page: Page) {
+  const seen = await page.evaluate(
+    () =>
+      new Promise<{ ms: number; early: boolean; skipMissing: boolean }>((resolve) => {
+        const from = performance.now();
+        let [early, skipMissing] = [false, false];
+        const look = () => {
+          if (!document.querySelector('[data-testid="animation-step"]')) return resolve({ ms: performance.now() - from, early, skipMissing });
+          if (document.querySelector('[data-testid="result"], [role="alert"].cut')) early = true;
+          const skip = [...document.querySelectorAll("button")].find((b) => b.textContent === "Skip animation")?.getBoundingClientRect();
+          if (!skip || skip.top < 0 || skip.bottom > innerHeight) skipMissing = true;
+          requestAnimationFrame(look);
+        };
+        look();
+      }),
+  );
+  expect(seen.early, "result before the end").toBe(false);
+  expect(seen.skipMissing, "Skip not visible").toBe(false);
+  return seen.ms;
+}
+
 test("the animation follows the real path forwards and backwards", async ({ page }) => {
   await openApp(page);
   await record(page);
   const bar = page.getByTestId("animation-step");
 
   await page.getByRole("button", { name: "Encrypt", exact: true }).click();
-  await expect(bar).toBeVisible();
-  // The result is there while the robot is still moving, and it can be copied.
+  await expect(bar).toBeAttached();
+  await waitForEnd(page);
   await expect(page.getByTestId("result")).toHaveText(/^WlBLMQ/);
-  await page.getByRole("button", { name: "Copy", exact: true }).click();
-  await expect(bar).toBeVisible();
-  await expect(bar).toBeHidden({ timeout: 12_000 });
   const order = await reportedOrder(page);
   const forwards = await seenSteps(page);
   expect(forwards.length).toBeGreaterThan(9);
@@ -67,8 +86,9 @@ test("the animation follows the real path forwards and backwards", async ({ page
   await page.getByRole("button", { name: "Try decrypting it" }).click();
   await record(page);
   await page.getByRole("button", { name: "Decrypt", exact: true }).click();
-  await expect(bar).toBeVisible();
-  await expect(bar).toBeHidden({ timeout: 12_000 });
+  await expect(bar).toBeAttached();
+  await waitForEnd(page);
+  await expect(page.getByTestId("result")).toHaveText("Follow the real path");
   const backwards = await seenSteps(page);
   expect(backwards.length).toBeGreaterThan(9);
   expect(inOrder(backwards, [...order].reverse()), `${backwards}`).toBe(true);
@@ -90,7 +110,7 @@ test("Skip and instant mode show the same result without the animation", async (
   await expect(skip).toBeHidden();
 });
 
-test("a wrong password plays only the denied animation", async ({ page }) => {
+test("a wrong password plays only the denied animation, then shows the exact error", async ({ page }) => {
   await openApp(page);
   await page.getByRole("switch", { name: "Instant mode" }).click();
   await page.getByRole("button", { name: "Encrypt", exact: true }).click();
@@ -100,8 +120,49 @@ test("a wrong password plays only the denied animation", async ({ page }) => {
   await record(page);
   await page.getByRole("button", { name: "Decrypt", exact: true }).click();
   await expect(page.getByTestId("animation-step")).toHaveText("Access denied");
-  await expect(page.getByRole("alert").filter({ hasText: "ACCESS DENIED" })).toBeVisible();
+  await expect(page.locator(".sequence-bar")).toContainText("Access denied: wrong password or altered message.");
+  await waitForEnd(page);
+  const alert = page.getByRole("alert").filter({ hasText: "ACCESS DENIED" });
+  await expect(alert).toBeVisible();
+  await expect(alert).toContainText("Access denied: wrong password or altered message.");
+  await expect(page.getByTestId("result")).toHaveCount(0);
   expect(await seenSteps(page)).toEqual([]);
+});
+
+test("encrypt lasts about 6 seconds, and more presses do not start it again", async ({ page }) => {
+  await openApp(page);
+  const button = page.getByRole("button", { name: /^(Encrypt|Working)$/ });
+  await page.evaluate(() => {
+    const seen = Object.assign(window, { starts: 0 });
+    new MutationObserver((list) => {
+      for (const m of list) for (const n of m.addedNodes) if (n instanceof Element && n.matches(".sequence-bar")) seen.starts++;
+    }).observe(document.body, { childList: true });
+  });
+  await button.dblclick();
+  const watching = waitForEnd(page);
+  for (let i = 0; i < 4; i++) {
+    await page.waitForTimeout(600);
+    await button.evaluate((b: HTMLButtonElement) => b.click());
+    await page.getByLabel("Password", { exact: true }).press("Enter");
+  }
+  const ms = await watching;
+  expect(ms).toBeGreaterThan(4500);
+  expect(ms).toBeLessThan(8000);
+  await expect(page.getByTestId("result")).toHaveText(/^WlBLMQ/);
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => (window as unknown as { starts: number }).starts)).toBe(1);
+});
+
+test("on a phone the robot scrolls into view when the animation starts", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openApp(page);
+  await page.getByRole("button", { name: "Encrypt", exact: true }).scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(100);
+  await page.getByRole("button", { name: "Encrypt", exact: true }).click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(5);
+  await expect(page.locator("canvas[data-robot]")).toBeInViewport({ ratio: 0.9 });
+  await page.getByRole("button", { name: "Skip animation" }).click();
+  await expect(page.getByTestId("result")).toBeInViewport();
 });
 
 test("reduced motion shows the result with no animation", async ({ page }) => {

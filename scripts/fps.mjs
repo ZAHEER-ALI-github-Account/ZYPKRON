@@ -44,6 +44,28 @@ for (const [name, options] of [
   const show = async (what, ms = 2000) => console.log(`${name}, ${what}: ${await fps(page, ms)}`);
   await page.goto("about:blank");
   await show("empty page");
+  if (process.argv.includes("--app")) {
+    // The whole encrypt animation, the decrypt animation and the denied animation.
+    await page.goto(`${base}/app`);
+    await page.locator("canvas[data-robot][data-ready]").waitFor({ timeout: 45000 });
+    await page.waitForTimeout(3000);
+    await show("encrypt page at rest");
+    await page.getByLabel("Message", { exact: true }).fill("Meet me at the old harbour at nine. Bring the blue map and the small key.");
+    await page.getByLabel("Password", { exact: true }).fill("harbour-lights-42");
+    const run = async (button, what, ms) => {
+      await page.getByRole("button", { name: button, exact: true }).click();
+      await show(what, ms);
+      await page.getByTestId("animation-step").waitFor({ state: "detached", timeout: 20000 });
+      await page.waitForTimeout(1500);
+    };
+    await run("Encrypt", "encrypt animation", 5500);
+    await page.getByRole("button", { name: "Try decrypting it" }).click();
+    await run("Decrypt", "decrypt animation", 5500);
+    await page.getByLabel("Password", { exact: true }).fill("wrong-password-1");
+    await run("Decrypt", "denied animation", 3000);
+    await page.close();
+    continue;
+  }
   await page.goto(base);
   await page.locator("canvas[data-robot][data-ready]").waitFor({ timeout: 45000 });
   await page.waitForTimeout(5200);

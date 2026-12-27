@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { RobotSide } from "@/components/robot/robot-side";
-import { playSequence, stopSequence, useStage } from "@/components/three/stage-store";
+import { flushSync } from "react-dom";
+import { CipherRobot } from "@/components/robot/cipher-robot";
+import { FlyingLetters } from "@/components/robot/flying-letters";
+import { continueSequence, startSequence, stopSequence, useStage } from "@/components/three/stage-store";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { PasswordInput, Segmented, Switch, TextArea, TextButton } from "@/components/ui/field";
@@ -13,13 +15,13 @@ import { MAX_CIPHERTEXT_CHARS } from "@/lib/graphlock/envelope";
 import { GraphLockError } from "@/lib/graphlock/errors";
 import type { Path } from "@/lib/graphlock/graph";
 import { generatePassword, passwordStrength } from "@/lib/password";
-import { deniedSequence, sequenceFor } from "@/lib/sequence";
+import { deniedSequence, sequenceFor, type Sequence } from "@/lib/sequence";
 
 type Mode = "encrypt" | "decrypt";
 type Outcome =
   | { kind: "idle" }
   | { kind: "busy" }
-  | { kind: "done"; mode: Mode; output: string; paths: Path[]; aes: boolean }
+  | { kind: "done"; mode: Mode; output: string; paths: Path[]; aes: boolean; typed: boolean }
   | { kind: "error"; message: string; denied: boolean };
 
 const MODES = [
@@ -53,13 +55,44 @@ function download(text: string, mode: Mode) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** The camera and the form share the screen from this width on. Below it, the robot is above the form. */
+const isWide = () => innerWidth >= 1024;
+
+/** Types the text out once. All of it is on the page from the first moment, so copying and screen readers never wait. */
+function Typed({ text, animate }: { text: string; animate: boolean }) {
+  const [shown, setShown] = useState(animate ? 0 : Infinity);
+  useEffect(() => {
+    if (shown >= text.length) return;
+    // About one second, however long the text is.
+    const frame = requestAnimationFrame(() => setShown(shown + Math.max(1, text.length / 60)));
+    return () => cancelAnimationFrame(frame);
+  }, [shown, text]);
+  if (shown >= text.length) return text;
+  const at = Math.floor(shown);
+  return (
+    <>
+      {text.slice(0, at)}
+      <span className="opacity-0">{text.slice(at)}</span>
+    </>
+  );
+}
+
+const outputClass = (mode: Mode) =>
+  `block max-h-72 overflow-y-auto border border-edge bg-low p-4 whitespace-pre-wrap ${mode === "encrypt" ? "font-mono text-sm break-all text-hot" : "wrap-anywhere"}`;
+const RESULT_TITLE = { encrypt: "Encrypted text", decrypt: "Your message" };
+
 export function CipherConsole() {
   const [mode, setMode] = useState<Mode>("encrypt");
   const [text, setText] = useState("");
   const [password, setPassword] = useState("");
   const [aes, setAes] = useState(true);
   const [outcome, setOutcome] = useState<Outcome>({ kind: "idle" });
+  /** An empty result box, shown in the last second of the animation, for the letters to arrive in. */
+  const [landing, setLanding] = useState<{ mode: Mode; output: string } | null>(null);
   const runId = useRef(0);
+  /** True from the press until the result. A second press must not start again. */
+  const running = useRef(false);
+  const answer = useRef<HTMLElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const encrypting = mode === "encrypt";
   const [typing, setTyping] = useState(false);
@@ -69,7 +102,7 @@ export function CipherConsole() {
   // The robot shows what is really happening, and never the message itself.
   useEffect(() => {
     const robot = () => {
-      if (playing?.trace) return playing.mode === "encrypt" ? "encrypting" : "decrypting";
+      if (playing) return playing.mode === "encrypt" ? "encrypting" : "decrypting";
       if (outcome.kind === "busy") return encrypting ? "encrypting" : "decrypting";
       if (outcome.kind === "done") return outcome.mode === "encrypt" ? "locked" : "unlocked";
       if (outcome.kind === "error" && outcome.denied) return "denied";
@@ -87,7 +120,9 @@ export function CipherConsole() {
 
   function reset(next: Outcome = { kind: "idle" }) {
     runId.current++;
+    running.current = false;
     stopSequence();
+    setLanding(null);
     setOutcome(next);
   }
 
@@ -99,20 +134,27 @@ export function CipherConsole() {
 
   async function submit(event: React.SubmitEvent) {
     event.preventDefault();
+    if (running.current) return;
+    running.current = true;
     const id = ++runId.current;
-    stopSequence();
     setOutcome({ kind: "busy" });
+    // The letters leave at once. The real calculation runs at the same time.
+    const animated = startSequence(mode, text);
+    if (animated && !isWide()) {
+      if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
+      scrollTo({ top: 0, behavior: "smooth" });
+    }
     let next: Outcome;
-    let animate = () => {};
+    let sequence: Sequence | null = null;
     try {
       if (encrypting) {
         const r = await graphLock("encrypt", text, password, aes);
-        next = { kind: "done", mode, output: r.token, paths: r.paths, aes };
-        animate = () => playSequence(sequenceFor(r.trace), text);
+        next = { kind: "done", mode, output: r.token, paths: r.paths, aes, typed: false };
+        sequence = sequenceFor(r.trace);
       } else {
         const r = await graphLock("decrypt", text, password);
-        next = { kind: "done", mode, output: r.text, paths: r.paths, aes: r.aes };
-        animate = () => playSequence(sequenceFor(r.trace), r.text);
+        next = { kind: "done", mode, output: r.text, paths: r.paths, aes: r.aes, typed: false };
+        sequence = sequenceFor(r.trace);
       }
     } catch (error) {
       const known = error instanceof GraphLockError;
@@ -121,12 +163,37 @@ export function CipherConsole() {
         denied: known && error.code === "DENIED",
         message: known ? error.message : "Something went wrong. Please try again.",
       };
-      if (next.denied) animate = () => playSequence(deniedSequence());
+      if (next.denied) sequence = deniedSequence();
     }
     if (id !== runId.current) return;
-    // The result goes on the page first. The animation only plays next to it.
-    setOutcome(next);
-    animate();
+    if (animated && sequence) {
+      const { duration } = sequence;
+      const from = performance.now();
+      await continueSequence(
+        sequence,
+        next.kind === "done" && isWide()
+          ? {
+              at: encrypting ? "return" : "emerge",
+              run: () => {
+                if (next.kind !== "done") return;
+                const { mode, output } = next;
+                flushSync(() => setLanding({ mode, output }));
+                answer.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+              },
+            }
+          : undefined,
+      );
+      if (id !== runId.current) return;
+      // Skip shows everything at once. Only an animation that reached its end types the text.
+      const ended = performance.now() - from > (duration - 1.2) * 1000;
+      if (next.kind === "done") next.typed = ended && (encrypting || !isWide());
+    } else stopSequence();
+    running.current = false;
+    flushSync(() => {
+      setLanding(null);
+      setOutcome(next);
+    });
+    if (animated) answer.current?.scrollIntoView({ behavior: "smooth", block: isWide() ? "nearest" : "start" });
   }
 
   async function openFile(file: File | undefined) {
@@ -141,7 +208,8 @@ export function CipherConsole() {
 
   return (
     <div className="mx-auto max-w-[1520px] px-4 pt-24 pb-20 sm:px-8 lg:pt-32">
-      <RobotSide />
+      <CipherRobot />
+      <FlyingLetters />
       <div className="lg:w-[52%] lg:max-w-2xl">
         <h1 className="title-xl">{encrypting ? "Encrypt a message" : "Open a message"}</h1>
         <p className="mt-3 mb-7 max-w-lg text-soft">
@@ -165,6 +233,8 @@ export function CipherConsole() {
             placeholder={encrypting ? "Write in any language" : "Starts with WlBLM"}
             required={!encrypting}
             data-glyph-source=""
+            data-lifted={playing !== null || undefined}
+            readOnly={outcome.kind === "busy"}
             onChange={(e) => setText(e.target.value)}
             action={<TextButton onClick={() => fileInput.current?.click()}>Open file</TextButton>}
           />
@@ -184,12 +254,13 @@ export function CipherConsole() {
             label="Password"
             value={password}
             required
+            readOnly={outcome.kind === "busy"}
             autoComplete={encrypting ? "new-password" : "off"}
             onChange={(e) => setPassword(e.target.value)}
             hint={encrypting ? <StrengthHint password={password} /> : undefined}
             action={
               encrypting && (
-                <TextButton onClick={() => setPassword(generatePassword())}>
+                <TextButton onClick={() => !running.current && setPassword(generatePassword())}>
                   Generate<span className="max-xs:sr-only"> strong password</span>
                 </TextButton>
               )
@@ -205,7 +276,7 @@ export function CipherConsole() {
           )}
           <Switch
             label="Instant mode"
-            hint="Shows the result without the robot animation."
+            hint="Shows the result at once, without the robot animation."
             checked={instant}
             onChange={(on) => {
               useStage.setState({ instant: on });
@@ -213,7 +284,7 @@ export function CipherConsole() {
             }}
           />
           <div className="flex flex-wrap gap-3 pt-1">
-            <Button type="submit" look="primary" disabled={outcome.kind === "busy"} className="min-w-36">
+            <Button type="submit" look="primary" aria-disabled={outcome.kind === "busy"} className="min-w-36">
               {outcome.kind === "busy" ? "Working" : encrypting ? "Encrypt" : "Decrypt"}
             </Button>
             <Button
@@ -235,25 +306,34 @@ export function CipherConsole() {
           {outcome.kind === "done" && (outcome.mode === "encrypt" ? "Message encrypted." : "Message decrypted.")}
         </div>
         {outcome.kind === "error" && (
-          <div role="alert" className="cut mt-8 p-5 [--edge:var(--color-alarm)]">
+          <div ref={(el) => void (answer.current = el)} role="alert" className="cut mt-8 scroll-my-28 p-5 [--edge:var(--color-alarm)]">
             {outcome.denied && <p className="mb-1 font-display text-[#ff6b6b]">ACCESS DENIED</p>}
             <p>{outcome.message}</p>
           </div>
         )}
+        {landing && (
+          <div ref={(el) => void (answer.current = el)} aria-hidden="true" className="cut mt-8 scroll-my-6 space-y-5 p-5 pb-24 sm:p-6 sm:pb-24">
+            <p className="title-md">{RESULT_TITLE[landing.mode]}</p>
+            <div className={outputClass(landing.mode)}>
+              <span data-glyph-target="" className="block opacity-0">
+                {landing.output}
+              </span>
+            </div>
+          </div>
+        )}
         {outcome.kind === "done" && (
-          <section aria-labelledby="result-title" className="cut mt-8 space-y-5 p-5 sm:p-6">
+          <section ref={(el) => void (answer.current = el)} aria-labelledby="result-title" className="cut mt-8 scroll-my-28 space-y-5 p-5 sm:p-6">
             <h2 id="result-title" className="title-md">
-              {outcome.mode === "encrypt" ? "Encrypted text" : "Your message"}
+              {RESULT_TITLE[outcome.mode]}
             </h2>
             <output
               data-testid="result"
-              data-glyph-target=""
               dir="auto"
               // Long results scroll, so the box must be reachable by keyboard.
               tabIndex={0}
-              className={`block max-h-72 overflow-y-auto border border-edge bg-low p-4 whitespace-pre-wrap ${outcome.mode === "encrypt" ? "font-mono text-sm break-all text-hot" : "wrap-anywhere"}`}
+              className={outputClass(outcome.mode)}
             >
-              {outcome.output || <span className="text-soft">This message is empty.</span>}
+              {outcome.output ? <Typed key={outcome.output} text={outcome.output} animate={outcome.typed} /> : <span className="text-soft">This message is empty.</span>}
             </output>
             <div className="flex flex-wrap gap-3">
               <CopyButton text={outcome.output} />

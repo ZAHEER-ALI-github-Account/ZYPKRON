@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { useStage } from "@/components/three/stage-store";
 import { useMedia } from "@/components/ui/use-media";
 import { createRobot, opening, type RobotLight } from "./renderer";
 
@@ -17,10 +16,12 @@ export interface Frame {
  * The live robot. `onFrame` sets its lamps. Without WebGL the prepared still picture takes its place,
  * and with reduced motion it is lit once and stays still.
  */
-export function RobotCanvas({ className, closeUp = false, onFrame, onDrawn, onReady }: {
+export function RobotCanvas({ className, closeUp = false, kind = "robot", onFrame, onDrawn, onReady }: {
   className?: string;
   /** The camera of this one can go near the chest, so it always loads the large picture. */
   closeUp?: boolean;
+  /** The scene on Home is a second robot on the page, so it has its own name. */
+  kind?: "robot" | "chest";
   onFrame: (frame: Frame) => void;
   /** Runs after the robot is drawn, for things that must move with it in the same frame. */
   onDrawn?: (frame: Frame) => void;
@@ -46,7 +47,6 @@ export function RobotCanvas({ className, closeUp = false, onFrame, onDrawn, onRe
       if (gone) return;
       gone = true;
       cancelAnimationFrame(request);
-      if (!closeUp) useStage.setState({ robotReady: false });
       setFailed(true);
       ready(false);
     };
@@ -97,7 +97,6 @@ export function RobotCanvas({ className, closeUp = false, onFrame, onDrawn, onRe
           robot.draw();
           drawnFrame(f);
         };
-        if (!closeUp) useStage.setState({ robotReady: true });
         setDrawn(true);
         ready(true);
         request = requestAnimationFrame(loop);
@@ -110,17 +109,16 @@ export function RobotCanvas({ className, closeUp = false, onFrame, onDrawn, onRe
       observer.disconnect();
       removeEventListener("pointermove", move);
       el.removeEventListener("webglcontextlost", fail);
-      if (!closeUp) useStage.setState({ robotReady: false });
       stop();
     };
   }, [reduced, closeUp]);
 
   const label = "ZPK-12, a white armoured robot with glowing orange eyes";
-  const kind = closeUp ? "data-chest" : "data-robot";
+  const name = `data-${kind}`;
   return failed ? (
     // eslint-disable-next-line @next/next/no-img-element -- a prepared file that needs no processing
-    <img src="/robot/robot-1024.webp" alt={label} {...{ [kind]: "still" }} className={className} />
+    <img src="/robot/robot-1024.webp" alt={label} {...{ [name]: "still" }} className={className} />
   ) : (
-    <canvas ref={canvas} role="img" aria-label={label} {...{ [kind]: "live" }} data-ready={drawn || undefined} className={className} />
+    <canvas ref={canvas} role="img" aria-label={label} {...{ [name]: "live" }} data-ready={drawn || undefined} className={className} />
   );
 }

@@ -65,7 +65,7 @@ Vary the section layouts. Use only true information: no invented statistics, rev
 
 ## 4. Other pages
 
-- **`/app`:** large robot on one side, tool on the other. Encrypt: letters stream into the chest core, the core pulses through the real 4 x 6 steps, then ciphertext appears. The result never waits for the animation, and Skip is always visible.
+- **`/app`:** large robot on one side, tool on the other. Encrypt, about 6 seconds: letters fly into the chest hexagon, the camera moves in, the plates open, the 4 rings turn one by one while energy visits the nodes in the real order, the AES shell closes, the plates shut with a small impact, the eyes flash, the camera returns, and the ciphertext appears letter by letter. Decrypt is the reverse, in blue. A wrong password shuts the plates and turns the lights red, with at most two slow pulses. **The result appears at the end of the animation** (decided by the user on 2026-12-27). Skip is always visible and shows the result immediately. Reduced motion or no WebGL shows the result directly.
 - **`/visualize`:** real 3D graph in React Three Fiber: six machined hexagonal nodes in dark metal with thin orange light, and energy following the real path. Simple shapes are right here, with good materials and lighting.
 - **`/lab`:** 12 modules with working tools. Use the same hexagon language. A searchable list is always available.
 - **`/about`:** detailed crops of the robot introduce each part: eyes = password, core = graph, armour = AES and HMAC.
