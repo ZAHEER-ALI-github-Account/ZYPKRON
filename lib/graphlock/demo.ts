@@ -1,11 +1,12 @@
 /** Fixed-salt helpers for the Graph View and the avalanche demo. They never produce a real message. */
-import { utf8 } from "./bytes";
+import { fromHex, utf8 } from "./bytes";
 import { coreEncrypt } from "./core";
 import { allPaths } from "./graph";
 import { deriveKeys } from "./seal";
 import { TRACE_BYTES, type Trace, type TraceStep } from "./trace";
 
-const DEMO_SALT = utf8("ZYPKRON-DEMO-001");
+/** The salt of tests/vectors.json, so that the pages, the design and the tests show the same paths. */
+const DEMO_SALT = fromHex("000102030405060708090a0b0c0d0e0f");
 
 export async function demoTrace(text: string, password: string): Promise<Trace> {
   const { core } = await deriveKeys(password, DEMO_SALT);

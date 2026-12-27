@@ -28,31 +28,58 @@ const fps = (page, ms) =>
       }),
     ms,
   );
+const scene = (page, part) =>
+  page.evaluate((p) => {
+    const box = document.querySelector("#how-title").closest("section");
+    scrollTo({ top: box.getBoundingClientRect().top + scrollY + (box.offsetHeight - innerHeight) * p, behavior: "instant" });
+  }, part);
 for (const [name, options] of [
-  ["laptop 1440x900", { viewport: { width: 1440, height: 900 } }],
-  ["laptop 1440x900 at 1.75x", { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.75 }],
-  ["phone 360x760", { viewport: { width: 360, height: 760 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }],
+  ["laptop 1440x860", { viewport: { width: 1440, height: 860 } }],
+  ["laptop 1440x860 at 1.5x", { viewport: { width: 1440, height: 860 }, deviceScaleFactor: 1.5 }],
+  ["phone 390x844", { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }],
 ].filter(([name]) => name.includes(process.argv[2] ?? ""))) {
   const page = await browser.newPage(options);
   page.on("console", (m) => m.type() === "error" && console.log("CONSOLE ERROR", m.text().slice(0, 300)));
   page.on("pageerror", (e) => console.log("PAGE ERROR", e.message.slice(0, 300)));
-  for (const path of ["/", "/app", "/visualize", "/lab", "/about"]) {
-    const started = Date.now();
-    await page.goto(base + path);
-    await page.locator(".stage[data-ready]").waitFor({ timeout: 45000 });
-    const ready = Date.now() - started;
-    await page.waitForTimeout(1500);
-    const still = await fps(page, 2000);
-    let busy = "";
-    if (path === "/app") {
-      await page.getByLabel("Message", { exact: true }).fill("Frame rate while the robot works");
-      await page.getByLabel("Password", { exact: true }).fill("frame-rate-check");
-      await page.getByRole("button", { name: "Encrypt", exact: true }).click();
-      await page.getByText("Skip animation").waitFor();
-      busy = `; animation ${await fps(page, 4500)}`;
+  const show = async (what, ms = 2000) => console.log(`${name}, ${what}: ${await fps(page, ms)}`);
+  await page.goto("about:blank");
+  await show("empty page");
+  await page.goto(base);
+  await page.locator("canvas[data-robot][data-ready]").waitFor({ timeout: 45000 });
+  await page.waitForTimeout(5200);
+  await show("hero");
+  await scene(page, 0);
+  await page.locator("canvas[data-chest][data-ready]").waitFor();
+  await page.waitForTimeout(1500);
+  for (const [what, part] of [["chest closed", 0.1], ["plates half open", 0.31], ["core open", 0.45], ["four rounds", 0.62]]) {
+    await scene(page, part);
+    await page.waitForTimeout(900);
+    await show(what);
+  }
+  // A slow scroll through the whole scene, as a visitor would do it.
+  await scene(page, 0);
+  const scroll = page.evaluate(async () => {
+    const from = scrollY;
+    const room = document.querySelector("#how-title").closest("section").offsetHeight - innerHeight;
+    const start = performance.now();
+    for (let k = 0; k < 1; ) {
+      k = (performance.now() - start) / 6000;
+      scrollTo({ top: from + room * k, behavior: "instant" });
+      await new Promise(requestAnimationFrame);
     }
-    const size = await page.locator(".stage canvas").evaluate((c) => `${c.width}x${c.height}`);
-    console.log(`${name} ${path}: ready ${ready} ms, ${still}${busy}, canvas ${size}`);
+  });
+  await show("scrolling through the scene", 5800);
+  await scroll;
+  await page.locator("#ciphers-title").scrollIntoViewIfNeeded();
+  await page.waitForTimeout(500);
+  await show("cipher cards");
+  if (process.argv.includes("--pages")) {
+    for (const path of ["/app", "/visualize", "/lab", "/about"]) {
+      await page.goto(base + path);
+      await page.locator("canvas[data-robot][data-ready], .stage[data-ready]:not([data-away])").first().waitFor({ timeout: 45000 });
+      await page.waitForTimeout(1500);
+      await show(path);
+    }
   }
   await page.close();
 }

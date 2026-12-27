@@ -18,12 +18,14 @@ Spec: `build.md`. Resume from the first unchecked phase.
 - Core and lab geometry is generated in code (`components/three/core-geometry.ts`, `lab-geometry.ts`) inside a worker. Frame rate: `node scripts/fps.mjs` (production server on 3127).
 
 ## Redesign (REDESIGN.md, replaces the robot and visual design of build.md)
-- [x] Step 1: theme, fonts, header, robot picture, hero. Waiting for the user's approval.
-- [ ] Step 2: the full Home page, with the chest opening on scroll (REDESIGN.md 1.1). Then stop and show it.
-- [ ] Step 3: the other four pages, animations with the chest core, then Phase 7 quality work, new social image and README pictures.
+- [x] Step 1: theme, fonts, header, robot picture, hero. Approved by the user.
+- [x] Step 2: the full Home page with the chest opening on scroll. Waiting for the user's approval.
+- [ ] Step 3: the other four pages, encrypt, decrypt and denied scenes with the chest core, then Phase 7 quality work, new social image and README pictures.
 - [ ] Step 4: ask before GitHub and Vercel.
-- The old robot body is gone. The chest core (`core.tsx`, `core-geometry.ts`) is kept but not shown anywhere until step 2.
-- The hero path comes from `lib/graphlock` with the public demo salt, so it matches the Graph page and differs from `design/hero.html`.
+- The chest: `components/robot/renderer.ts` cuts the hexagon of the picture into six plates in the shader. `chest-core.tsx` draws the kept 3D core behind the opening, in a small canvas that follows the hexagon. `components/home/chest-section.tsx` holds the scroll timing. Both are drawn in the same frame, robot first.
+- The demo salt (Home and Graph) is `000102030405060708090a0b0c0d0e0f`, the same as `tests/vectors.json`. It was `ZYPKRON-DEMO-001`, which gave other paths. Real encryption always makes a random salt. `tests/unit/demo-salt.test.ts` checks both.
+- Speed on this laptop (charger on): 59 to 60 fps at 1440x860, also at 1.5x display scaling, and at phone size. On a low battery Windows limits every page to about 30 fps.
+- Home pictures: `node scripts/home-full.mjs` (production server on 3127). Speed: `node scripts/fps.mjs 1440x860`, `1.5x` or `phone`, with nothing else running.
 - Compare with the design: dev server on 3128, then `node scripts/hero-shots.mjs site http://localhost:3128/`. Other pages: `node scripts/page-shots.mjs`.
 
 ## Phase 6 notes

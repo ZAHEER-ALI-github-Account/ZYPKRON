@@ -24,6 +24,7 @@ export interface CorePose {
 
 const TRAIL = 26;
 const STREAM = 84;
+const hot = new THREE.Color("#ffd9a8");
 const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
 
 const nodeAngle = (id: NodeId) => Math.PI / 2 - (NODES.indexOf(id) / 6) * Math.PI * 2;
@@ -54,7 +55,18 @@ function energyAt(m: Moment | null, pose: CorePose, out: THREE.Vector3): boolean
 
 const coreGlow = (pose: CorePose) => pose.open * (1 - pose.shell * 0.6) * 0.26;
 
-export function Core({ geometry, materials, pose: poseRef, reduced }: { geometry: CoreGeometry; materials: Materials; pose: RefObject<CorePose>; reduced: boolean }) {
+export function Core({ geometry, materials, pose: poseRef, reduced, moment: momentNow = currentMoment, spark = 0.021, haze = 1 }: {
+  geometry: CoreGeometry;
+  materials: Materials;
+  pose: RefObject<CorePose>;
+  reduced: boolean;
+  /** What the energy does now, or some seconds earlier. By default, the running animation. */
+  moment?: (ago?: number) => Moment | null;
+  /** Size of the energy point. */
+  spark?: number;
+  /** Strength of the soft light around the centre. */
+  haze?: number;
+}) {
   const rings = useRef<(THREE.Group | null)[]>([]);
   const nodes = useRef<(THREE.Group | null)[]>([]);
   const petals = useRef<(THREE.Group | null)[]>([]);
@@ -73,7 +85,7 @@ export function Core({ geometry, materials, pose: poseRef, reduced }: { geometry
   useFrame(({ clock }, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
     const pose = poseRef.current;
-    const moment = currentMoment();
+    const moment = momentNow();
     const step = moment?.step ?? null;
     const state = useStage.getState().robot;
     const busy = state === "encrypting" || state === "decrypting";
@@ -108,7 +120,7 @@ export function Core({ geometry, materials, pose: poseRef, reduced }: { geometry
     if (heart.current) heart.current.position.z = pose.open * 0.05 + pose.spread * 0.36;
     if (lamp.current) {
       lamp.current.color.copy(pose.light);
-      lamp.current.intensity = (0.1 + pose.open * 0.45) * pose.pulse;
+      lamp.current.intensity = (0.1 + pose.open * 0.45) * pose.pulse * haze;
     }
 
     if (shell.current) {
@@ -125,10 +137,10 @@ export function Core({ geometry, materials, pose: poseRef, reduced }: { geometry
 
     if (trail.current) {
       const count = live.quality < 2 ? TRAIL / 2 : TRAIL;
-      lights.energy.color.copy(c.copy(pose.light).lerp(work.c.set("#ffffff"), 0.18)).multiplyScalar(1.9);
+      lights.energy.color.copy(pose.light).lerp(hot, 0.4).multiplyScalar(1.7);
       for (let i = 0; i < TRAIL; i++) {
-        const on = i < count && !!moment && energyAt(currentMoment(i * 0.005), pose, v);
-        const size = 0.021 * (1 - i / count);
+        const on = i < count && !!moment && energyAt(momentNow(i * 0.005), pose, v);
+        const size = spark * (1 - i / count);
         trail.current.setMatrixAt(i, on ? m.compose(v, q.identity(), s.setScalar(size)) : hidden);
       }
       trail.current.instanceMatrix.needsUpdate = true;
@@ -166,7 +178,7 @@ export function Core({ geometry, materials, pose: poseRef, reduced }: { geometry
           <mesh geometry={node.mark} material={lights.nodes[i]} />
         </group>
       ))}
-      <Halo pose={poseRef} position={[0, 0, 0.44]} size={[1.25, 1.25]} strength={coreGlow} />
+      <Halo pose={poseRef} position={[0, 0, 0.44]} size={[1.25, 1.25]} strength={(p) => coreGlow(p) * haze} />
       <group ref={heart} name="heart">
         <mesh material={materials.copper} position={[0, 0, 0.02]}>
           <torusGeometry args={[0.042, 0.007, 16, 64]} />

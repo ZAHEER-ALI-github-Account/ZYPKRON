@@ -17,9 +17,13 @@ export interface Frame {
  * The live robot. `onFrame` sets its lamps. Without WebGL the prepared still picture takes its place,
  * and with reduced motion it is lit once and stays still.
  */
-export function RobotCanvas({ className, onFrame, onReady }: {
+export function RobotCanvas({ className, closeUp = false, onFrame, onDrawn, onReady }: {
   className?: string;
+  /** The camera of this one can go near the chest, so it always loads the large picture. */
+  closeUp?: boolean;
   onFrame: (frame: Frame) => void;
+  /** Runs after the robot is drawn, for things that must move with it in the same frame. */
+  onDrawn?: (frame: Frame) => void;
   /** Runs once the robot can be drawn, or with false if it has to be the still picture. */
   onReady?: (live: boolean) => void;
 }) {
@@ -28,6 +32,7 @@ export function RobotCanvas({ className, onFrame, onReady }: {
   const [drawn, setDrawn] = useState(false);
   const reduced = useMedia("(prefers-reduced-motion: reduce)");
   const frame = useEffectEvent(onFrame);
+  const drawnFrame = useEffectEvent((f: Frame) => onDrawn?.(f));
   const ready = useEffectEvent((live: boolean) => onReady?.(live));
 
   useEffect(() => {
@@ -41,7 +46,7 @@ export function RobotCanvas({ className, onFrame, onReady }: {
       if (gone) return;
       gone = true;
       cancelAnimationFrame(request);
-      useStage.setState({ robotReady: false });
+      if (!closeUp) useStage.setState({ robotReady: false });
       setFailed(true);
       ready(false);
     };
@@ -55,13 +60,13 @@ export function RobotCanvas({ className, onFrame, onReady }: {
     addEventListener("pointermove", move, { passive: true });
     el.addEventListener("webglcontextlost", fail);
 
-    createRobot(el, innerWidth < 900)
+    createRobot(el, !closeUp && innerWidth < 900, closeUp ? 1.5 : undefined)
       .then((robot) => {
         if (!robot) return fail();
         if (gone) return robot.dispose();
         stop = robot.dispose;
         const s = robot.state;
-        if (process.env.NODE_ENV !== "production") {
+        if (process.env.NODE_ENV !== "production" && !closeUp) {
           // Lets the picture scripts hold the opening at a moment.
           Object.assign(window, {
             SEEK: (T: number) => {
@@ -87,10 +92,12 @@ export function RobotCanvas({ className, onFrame, onReady }: {
           s.x += ((reduced ? 0 : pointer.x) - s.x) * 0.05;
           s.y += ((reduced ? 0 : pointer.y) - s.y) * 0.05;
           if (reduced) opening(s, 9);
-          frame({ light: s, now: ms / 1000, dt });
+          const f = { light: s, now: ms / 1000, dt };
+          frame(f);
           robot.draw();
+          drawnFrame(f);
         };
-        useStage.setState({ robotReady: true });
+        if (!closeUp) useStage.setState({ robotReady: true });
         setDrawn(true);
         ready(true);
         request = requestAnimationFrame(loop);
@@ -103,16 +110,17 @@ export function RobotCanvas({ className, onFrame, onReady }: {
       observer.disconnect();
       removeEventListener("pointermove", move);
       el.removeEventListener("webglcontextlost", fail);
-      useStage.setState({ robotReady: false });
+      if (!closeUp) useStage.setState({ robotReady: false });
       stop();
     };
-  }, [reduced]);
+  }, [reduced, closeUp]);
 
   const label = "ZPK-12, a white armoured robot with glowing orange eyes";
+  const kind = closeUp ? "data-chest" : "data-robot";
   return failed ? (
     // eslint-disable-next-line @next/next/no-img-element -- a prepared file that needs no processing
-    <img src="/robot/robot-1024.webp" alt={label} data-robot="still" className={className} />
+    <img src="/robot/robot-1024.webp" alt={label} {...{ [kind]: "still" }} className={className} />
   ) : (
-    <canvas ref={canvas} role="img" aria-label={label} data-robot="live" data-ready={drawn || undefined} className={className} />
+    <canvas ref={canvas} role="img" aria-label={label} {...{ [kind]: "live" }} data-ready={drawn || undefined} className={className} />
   );
 }

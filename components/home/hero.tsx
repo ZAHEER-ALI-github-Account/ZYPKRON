@@ -6,11 +6,10 @@ import { RobotCanvas, type Frame } from "@/components/robot/robot-canvas";
 import { ButtonLink } from "@/components/ui/button";
 import { useMedia } from "@/components/ui/use-media";
 import { CIPHERS } from "@/lib/ciphers";
-import { graphLock } from "@/lib/graphlock/client";
-import { NODES, PATHS, ROUNDS, type NodeId, type Path } from "@/lib/graphlock/graph";
+import { NODES, PATHS, ROUNDS } from "@/lib/graphlock/graph";
 import styles from "./hero.module.css";
+import { NAME, setSamplePassword, useSample, useSampleTrace } from "./sample";
 
-const NAME: Record<NodeId, string> = { V: "Vigenere", K: "Keyword", P: "Playfair", H: "Hill", R: "Rail Fence", O: "Route" };
 const SEEN = "zpk-intro-seen";
 /** Seconds into the opening when the text comes in. */
 const TEXT_AT = 3.3;
@@ -37,6 +36,7 @@ export function Hero() {
     setPhase("intro");
   }
 
+  useSampleTrace();
   useEffect(() => {
     // Used by the picture scripts only.
     const seek = (e: Event) => setPhase((e as CustomEvent<number>).detail > TEXT_AT ? "ready" : "intro");
@@ -115,44 +115,24 @@ export function Hero() {
   );
 }
 
-/** The real first-round path of a sample password, from lib/graphlock with the public demo salt. */
+/** The real first-round path of the sample password, from lib/graphlock with the public demo salt. */
 function SamplePath({ active, instant, onNode }: { active: boolean; instant: boolean; onNode: () => void }) {
-  const [password, setPassword] = useState("karachi123");
-  const [path, setPath] = useState<Path>([]);
-  const [lit, setLit] = useState(0);
+  const password = useSample((s) => s.password);
+  const path = useSample((s) => s.trace?.paths[0]);
+  const [run, setRun] = useState({ path, lit: 0 });
+  if (run.path !== path) setRun({ path, lit: 0 });
+  const total = path?.length ?? 0;
+  const lit = instant ? total : run.lit;
 
   useEffect(() => {
-    if (!active || !password) return;
-    let stale = false;
-    const wait = setTimeout(
-      () =>
-        graphLock("demoTrace", "", password).then(
-          (trace) => {
-            if (stale) return;
-            setPath(trace.paths[0]);
-            setLit(instant ? NODES.length : 0);
-            if (process.env.NODE_ENV !== "production") Object.assign(window, { PATH: trace.paths[0].join("") });
-          },
-          () => {},
-        ),
-      path.length ? 350 : 0,
-    );
-    return () => {
-      stale = true;
-      clearTimeout(wait);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `path` only decides the first delay
-  }, [active, password, instant]);
-
-  useEffect(() => {
-    if (!path.length || lit >= path.length) return;
+    if (!active || lit >= total) return;
     const timer = setTimeout(() => {
-      setLit(lit + 1);
+      setRun((r) => ({ ...r, lit: r.lit + 1 }));
       onNode();
     }, 190);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `onNode` changes on every render
-  }, [path, lit]);
+  }, [active, path, total, lit]);
 
   return (
     <div className={`${styles.path} ${styles.ui}`}>
@@ -163,10 +143,10 @@ function SamplePath({ active, instant, onNode }: { active: boolean; instant: boo
         autoComplete="off"
         spellCheck={false}
         maxLength={40}
-        onChange={(e) => setPassword(e.target.value)}
+        onChange={(e) => setSamplePassword(e.target.value)}
       />
       <ol aria-label="Path in round 1">
-        {path.map((node, i) => (
+        {path?.map((node, i) => (
           <li key={i} data-on={i < lit || undefined}>
             <b aria-hidden="true">{node}</b>
             {NAME[node]}
@@ -174,7 +154,7 @@ function SamplePath({ active, instant, onNode }: { active: boolean; instant: boo
         ))}
       </ol>
       <span role="status" className="sr-only">
-        {lit === path.length && path.length > 0 && `Path: ${path.map((n) => NAME[n]).join(", ")}`}
+        {path && lit === total && `Path: ${path.map((n) => NAME[n]).join(", ")}`}
       </span>
     </div>
   );

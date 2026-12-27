@@ -1,0 +1,804 @@
+/* Home page sections below the hero. Same grid edge as the hero: clamp(20px, 4.5vw, 72px). */
+.before,
+.graph,
+.ciphers,
+.layers,
+.limits,
+.team {
+  --edge: clamp(20px, 4.5vw, 72px);
+  position: relative;
+  padding: clamp(72px, 10vw, 136px) var(--edge);
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--color-soft);
+}
+.before input,
+.graph input {
+  width: 100%;
+  padding: 13px 14px;
+  font: 400 16px var(--font-mono);
+  color: var(--color-paper);
+  background: var(--color-low);
+  border: 1px solid var(--color-line);
+}
+.before input:focus,
+.graph input:focus {
+  border-color: var(--color-hot);
+  outline: 0;
+}
+.before label,
+.graph label,
+.cipherLabel {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 15px;
+}
+
+.before h2,
+.chest h2,
+.graph h2,
+.ciphers h2,
+.layers h2,
+.limits h2,
+.team h2 {
+  color: var(--color-paper);
+}
+
+/* 2. Before and after */
+.before {
+  background: var(--color-mid);
+}
+.beforeHead {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 24px clamp(32px, 6vw, 96px);
+  align-items: end;
+  margin-bottom: 56px;
+}
+.beforeHead p {
+  max-width: 56ch;
+}
+.beforeBody {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.plain {
+  padding: 32px 36px 36px;
+  background: var(--color-hi);
+  color: var(--color-paper);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 22px 100%, 0 calc(100% - 22px));
+}
+.plain .plainText {
+  margin-top: 32px;
+  font: 600 clamp(28px, 3.3vw, 52px) / 1.18 var(--font-display);
+  overflow-wrap: anywhere;
+}
+.plainText span {
+  transition: opacity 0.35s;
+}
+.plainText span[data-gone] {
+  opacity: 0.22;
+}
+.cipher {
+  padding: 32px 36px 36px;
+  min-height: 300px;
+  background: var(--color-low);
+  clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%);
+}
+.cipherText {
+  margin-top: 14px;
+  font: 400 clamp(15px, 1.35vw, 20px) / 1.62 var(--font-mono);
+  color: var(--color-hot);
+  overflow-wrap: anywhere;
+}
+.cipherText i {
+  display: inline-block;
+  width: 0.6em;
+  height: 1.1em;
+  vertical-align: text-bottom;
+  background: var(--color-paper);
+}
+.beforeFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px 28px;
+  margin-top: 32px;
+}
+
+/* 3. The chest */
+.chest {
+  position: relative;
+  height: 560svh;
+}
+.chestView {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  min-height: 560px;
+  overflow: hidden;
+  background: radial-gradient(60% 75% at 69% 45%, var(--color-hi), var(--color-mid) 48%, var(--color-low) 100%);
+}
+.chestLayer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.chestLayer * {
+  pointer-events: none !important;
+}
+.chestShade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--color-low) 0, #1b1d20f2 34%, #1b1d2099 44%, transparent 56%);
+}
+.chestText {
+  position: absolute;
+  left: clamp(20px, 4.5vw, 72px);
+  top: 50%;
+  width: min(500px, 38vw);
+  transform: translateY(-46%);
+  color: var(--color-soft);
+  font-size: 17px;
+  line-height: 1.6;
+}
+.chestText > ol {
+  display: grid;
+  margin-top: 36px;
+}
+.chestText > ol > li {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.35s, transform 0.5s, visibility 0s 0.35s;
+  visibility: hidden;
+}
+.chestText > ol > li[data-on] {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  transition: opacity 0.5s 0.2s, transform 0.6s 0.2s, visibility 0s 0.2s;
+}
+.chestText h3 {
+  margin-bottom: 10px;
+  font: 600 27px/1.2 var(--font-display);
+  color: var(--color-paper);
+}
+.chestBar {
+  display: flex;
+  gap: 8px;
+  margin-top: 34px;
+}
+.chestBar span {
+  flex: 1;
+  height: 3px;
+  background: var(--color-edge);
+  transition: background-color 0.4s;
+}
+.chestBar span[data-on] {
+  background: var(--color-hot);
+}
+.note {
+  min-height: 3.2em;
+  margin-top: 18px;
+  font-size: 15px;
+}
+.draw {
+  width: 100%;
+  margin-top: 26px;
+  overflow: visible;
+}
+.drawText {
+  font: 500 14px var(--font-plex), sans-serif;
+  fill: var(--color-paper);
+}
+.drawText[fill] {
+  fill: var(--color-ink);
+}
+.drawMono {
+  font: 400 17px var(--font-mono);
+  fill: var(--color-paper);
+}
+.drawLine {
+  stroke: var(--color-line);
+}
+.dial {
+  fill: none;
+  stroke: var(--color-line);
+  stroke-width: 5;
+}
+.dial:nth-child(odd) {
+  stroke: var(--color-soft);
+}
+.draw[data-on] .dial {
+  animation: turn 4s linear infinite;
+}
+.draw[data-on] .dial:nth-child(even) {
+  animation-direction: reverse;
+}
+.flow {
+  fill: none;
+  stroke: var(--color-hot);
+  stroke-width: 2;
+}
+.draw[data-on] .flow {
+  stroke-dasharray: 1;
+  animation: flow 1.1s both;
+}
+.draw[data-on] .piece {
+  animation: piece 0.6s both;
+}
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes flow {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes piece {
+  from {
+    opacity: 0;
+    transform: translateY(-26px);
+  }
+}
+.chain {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px 24px;
+  margin-top: 24px;
+  min-height: 146px;
+}
+.chain li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-weight: 500;
+  transition: color 0.2s;
+}
+.chain b {
+  width: 38px;
+  font: 600 17px/42px var(--font-display);
+  text-align: center;
+  background: var(--color-edge);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  transition: 0.2s;
+}
+.chain li[data-now] {
+  color: var(--color-paper);
+}
+.chain li[data-now] b {
+  background: var(--color-hot);
+  color: var(--color-ink);
+}
+.rounds {
+  margin-top: 24px;
+  border-top: 1px solid var(--color-edge);
+}
+.rounds li {
+  display: grid;
+  grid-template-columns: 1fr repeat(6, 38px);
+  align-items: center;
+  height: 46px;
+  border-bottom: 1px solid var(--color-edge);
+}
+.rounds li[data-now] {
+  color: var(--color-paper);
+}
+.rounds b {
+  font: 600 17px/30px var(--font-display);
+  text-align: center;
+}
+.rounds b[data-now] {
+  background: var(--color-hot);
+  color: var(--color-ink);
+}
+
+/* Without motion or WebGL: all four steps at once, beside a still picture. */
+.chest[data-still] {
+  height: auto;
+}
+.chest[data-still] .chestView {
+  position: relative;
+  height: auto;
+  overflow: visible;
+  padding: 112px clamp(20px, 4.5vw, 72px);
+  background: linear-gradient(90deg, var(--color-low) 0 46%, transparent 62%), url("/robot/robot-1024.webp") calc(100% + 40px) 110px / 900px no-repeat, var(--color-mid);
+}
+.chest[data-still] .chestShade,
+.chest[data-still] .chestBar {
+  display: none;
+}
+.chest[data-still] .chestText {
+  position: static;
+  transform: none;
+  width: min(560px, 48vw);
+}
+.chest[data-still] .chestText > ol {
+  gap: 64px;
+}
+.chest[data-still] .chestText > ol > li {
+  grid-area: auto;
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+}
+
+/* 4. The graph */
+.graph {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(32px, 5vw, 88px);
+  align-items: center;
+  background: radial-gradient(50% 70% at 72% 50%, var(--color-hi), var(--color-mid) 75%);
+}
+.graphText > p {
+  margin: 24px 0 28px;
+  max-width: 52ch;
+}
+.graphRounds {
+  margin: 20px 0 32px;
+  border-top: 1px solid var(--color-line);
+}
+.graphRounds button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  min-height: 50px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--color-line);
+  cursor: pointer;
+  transition: background-color 0.25s, color 0.25s;
+}
+.graphRounds b {
+  font: 600 18px var(--font-display);
+  letter-spacing: 0.12em;
+  color: var(--color-paper);
+}
+.graphRounds button:hover {
+  background: #1b1d2066;
+}
+.graphRounds button[aria-pressed="true"] {
+  background: var(--color-low);
+  color: var(--color-paper);
+  box-shadow: inset 3px 0 0 var(--color-hot);
+}
+.graphRounds button[aria-pressed="true"] b {
+  color: var(--color-hot);
+}
+.graphBoard {
+  width: 100%;
+  max-height: 86svh;
+}
+.graphPath {
+  stroke: var(--color-hot);
+  stroke-width: 5;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+}
+.graphPath[data-on] {
+  opacity: 1;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.38s;
+}
+.graphFace {
+  transition: fill 0.25s;
+}
+.graphNode[data-on] .graphFace {
+  fill: var(--color-hot);
+}
+.graphLetter {
+  font: 700 30px var(--font-display);
+  fill: var(--color-paper);
+}
+.graphName {
+  font: 500 12.5px var(--font-plex), sans-serif;
+  fill: var(--color-soft);
+}
+.graphNode[data-on] text {
+  fill: var(--color-ink);
+}
+
+/* 5. The ciphers */
+.ciphers {
+  background: var(--color-low);
+}
+.ciphersHead {
+  max-width: 760px;
+  margin-bottom: 52px;
+}
+.ciphersHead p {
+  margin-top: 20px;
+  max-width: 58ch;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.cards li {
+  display: grid;
+}
+.card {
+  display: block;
+  padding: 1px;
+  background: var(--color-edge);
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+  position: relative;
+  isolation: isolate;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.25s;
+}
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 1.5px;
+  z-index: -1;
+  background: var(--color-mid);
+  clip-path: inherit;
+}
+.card:hover,
+.card:focus-visible {
+  transform: translateY(-6px);
+  background: var(--color-hot);
+}
+.card svg {
+  display: block;
+  width: 100%;
+  padding: 18px 14px 10px;
+}
+.card h3 {
+  padding: 14px 22px 0;
+  border-top: 1px solid var(--color-edge);
+  font: 600 20px/1.3 var(--font-display);
+  color: var(--color-paper);
+}
+.card small {
+  margin-left: 8px;
+  font: 400 14px var(--font-plex), sans-serif;
+  color: var(--color-soft);
+}
+.card p {
+  padding: 6px 22px 26px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* 6. The layers */
+.layers {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+  padding: 0;
+  background: var(--color-mid);
+}
+.crop {
+  position: relative;
+  overflow: hidden;
+  min-height: 720px;
+  background: var(--color-hi);
+}
+.crop img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1750px;
+  max-width: none;
+  transform: translate(-50.22%, -58.35%);
+}
+.crop svg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 660px;
+  transform: translate(-50%, -50%);
+}
+.crop path {
+  fill: none;
+  stroke: var(--color-low);
+  stroke-opacity: 0.35;
+  stroke-width: 0.35;
+  transition: stroke 0.5s, stroke-width 0.5s, stroke-opacity 0.5s;
+}
+.crop path[data-on] {
+  stroke: var(--color-hot);
+  stroke-opacity: 1;
+  stroke-width: 0.9;
+}
+.layersText {
+  align-self: center;
+  padding: 88px clamp(20px, 4.5vw, 72px) 88px clamp(32px, 5vw, 88px);
+}
+.layersText ol {
+  margin-top: 36px;
+}
+.layersText li {
+  padding: 22px 0 22px 24px;
+  box-shadow: inset 2px 0 0 var(--color-line);
+  transition: box-shadow 0.4s;
+}
+.layersText li[data-on] {
+  box-shadow: inset 4px 0 0 var(--color-hot);
+}
+.layersText h3 {
+  font: 600 25px/1.3 var(--font-display);
+  color: var(--color-paper);
+}
+.layersText p {
+  margin-top: 4px;
+  max-width: 46ch;
+}
+
+/* 7. Limits and answers */
+.limits {
+  display: grid;
+  grid-template-columns: 7fr 6fr;
+  gap: clamp(48px, 7vw, 112px);
+  background: var(--color-low);
+}
+.limits dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px clamp(24px, 3vw, 48px);
+  margin-top: 44px;
+}
+.limits dt {
+  margin-bottom: 8px;
+  font: 600 20px/1.3 var(--font-display);
+  color: var(--color-paper);
+}
+.faq > h2 {
+  margin-bottom: 34px;
+}
+.faq details {
+  border-top: 1px solid var(--color-edge);
+}
+.faq details:last-child {
+  border-bottom: 1px solid var(--color-edge);
+}
+.faq summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 0;
+  font-weight: 500;
+  color: var(--color-paper);
+  cursor: pointer;
+  list-style: none;
+}
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+.faq summary::after {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin: 6px 4px 0;
+  border: solid var(--color-hot);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  transition: transform 0.25s;
+}
+.faq details[open] summary::after {
+  transform: translateY(5px) rotate(225deg);
+}
+.faq summary:hover {
+  color: var(--color-hot);
+}
+.faq details p {
+  padding-bottom: 22px;
+  max-width: 58ch;
+}
+
+/* 8. Team */
+.team {
+  background: linear-gradient(var(--color-mid), var(--color-low));
+}
+.team ul {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 44px 0 52px;
+}
+.team li {
+  padding: 0 clamp(16px, 3vw, 48px);
+  border-left: 1px solid var(--color-line);
+}
+.team li:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.team li b {
+  display: block;
+  font: 700 clamp(110px, 19vw, 290px) / 0.86 var(--font-display);
+  letter-spacing: -0.04em;
+  color: var(--color-hot);
+}
+.team li span {
+  display: block;
+  margin-top: 22px;
+  font: 600 clamp(18px, 2vw, 28px) / 1.2 var(--font-display);
+  color: var(--color-paper);
+}
+.teamFoot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px 48px;
+}
+.teamFoot p {
+  max-width: 60ch;
+}
+
+@media (max-width: 1180px) {
+  .cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .limits {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 900px) {
+  .beforeHead,
+  .beforeBody,
+  .graph,
+  .layers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .beforeHead {
+    margin-bottom: 36px;
+  }
+  .plain,
+  .cipher {
+    padding: 26px 22px 30px;
+  }
+  .plain {
+    clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
+  }
+  .cipher {
+    min-height: 280px;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+  }
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .chestView {
+    background: radial-gradient(110% 50% at 50% 32%, var(--color-hi), var(--color-mid) 55%, var(--color-low) 100%);
+  }
+  /* The shade starts where the text starts, however tall the phone is. */
+  .chestShade {
+    display: none;
+  }
+  .chestText::before {
+    content: "";
+    position: absolute;
+    inset: -84px -20px -22px;
+    z-index: -1;
+    background: linear-gradient(transparent, #1b1d20e6 76px, var(--color-low) 130px);
+  }
+  .chestText {
+    isolation: isolate;
+    inset: auto 20px 22px;
+    width: auto;
+    transform: none;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .chestText > h2 {
+    font-size: 16px;
+    padding-bottom: 0;
+    letter-spacing: 0;
+  }
+  .chestText > h2::after {
+    display: none;
+  }
+  .chestText > ol {
+    margin-top: 6px;
+    align-items: start;
+  }
+  .chestText h3 {
+    font-size: 25px;
+    margin-bottom: 6px;
+  }
+  .chestBar {
+    margin-top: 16px;
+  }
+  .chain {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 14px;
+    min-height: 92px;
+  }
+  .chain li {
+    gap: 8px;
+    font-size: 14px;
+  }
+  .chain b {
+    flex: none;
+    width: 32px;
+    font-size: 15px;
+    line-height: 36px;
+  }
+  .note {
+    margin-top: 10px;
+    min-height: 3em;
+    font-size: 14.5px;
+  }
+  .rounds {
+    margin-top: 12px;
+  }
+  .rounds li {
+    height: 34px;
+  }
+  .draw {
+    margin-top: 14px;
+  }
+  .chest[data-still] .chestView {
+    padding: 460px 20px 72px;
+    background: linear-gradient(0deg, var(--color-low) calc(100% - 500px), transparent calc(100% - 370px)), url("/robot/robot-1024.webp") 50% 88px / 460px no-repeat, var(--color-mid);
+  }
+  .chest[data-still] .chestText {
+    width: auto;
+  }
+  .chest[data-still] .chestText::before {
+    display: none;
+  }
+  .graphBoard {
+    order: -1;
+  }
+  .crop {
+    min-height: 380px;
+  }
+  .crop img {
+    width: 1080px;
+  }
+  .crop svg {
+    width: 400px;
+  }
+  .layersText {
+    padding: 64px 20px;
+  }
+}
+@media (max-width: 560px) {
+  .graphName {
+    font-size: 14.5px;
+  }
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .card {
+    display: grid;
+    grid-template-columns: 164px 1fr;
+    grid-template-rows: auto 1fr;
+  }
+  .card svg {
+    grid-row: 1 / 3;
+    align-self: center;
+    padding: 12px 4px 12px 14px;
+  }
+  .card h3 {
+    padding: 16px 16px 0 12px;
+    border: 0;
+    font-size: 18px;
+  }
+  .card small {
+    display: block;
+    margin: 0;
+  }
+  .card p {
+    padding: 4px 16px 18px 12px;
+    font-size: 14.5px;
+  }
+  .limits dl {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .team li {
+    padding: 0 0 0 14px;
+  }
+}
