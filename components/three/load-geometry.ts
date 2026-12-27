@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { LabGeometry } from "./lab-geometry";
 import type { RobotGeometry } from "./robot-geometry";
 
 const unpack = (value: unknown): unknown => {
@@ -17,19 +18,23 @@ const unpack = (value: unknown): unknown => {
   return value;
 };
 
-let robot: Promise<RobotGeometry> | undefined;
-
-export function loadRobot(): Promise<RobotGeometry> {
-  robot ??= new Promise((resolve, reject) => {
-    const worker = new Worker(new URL("./robot.worker.ts", import.meta.url), { type: "module" });
+function build<T>(what: "robot" | "lab"): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL("./geometry.worker.ts", import.meta.url), { type: "module" });
     worker.onmessage = ({ data }) => {
       worker.terminate();
-      resolve(unpack(data) as RobotGeometry);
+      resolve(unpack(data) as T);
     };
     worker.onerror = () => {
       worker.terminate();
-      reject(new Error("The robot could not be built."));
+      reject(new Error(`The 3D model (${what}) could not be built.`));
     };
+    worker.postMessage(what);
   });
-  return robot;
 }
+
+let robot: Promise<RobotGeometry> | undefined;
+let lab: Promise<LabGeometry> | undefined;
+
+export const loadRobot = () => (robot ??= build<RobotGeometry>("robot"));
+export const loadLab = () => (lab ??= build<LabGeometry>("lab"));

@@ -649,6 +649,20 @@ function coreNode(letter: string): { body: PartGeometry; mark: THREE.BufferGeome
 
 /* ------------------------------------------------------------------------ */
 
+/** One of six petals that close over the core as the AES shell. The other five are turned copies. */
+function shellPetal(): PartGeometry {
+  const R = 0.4;
+  const dome = (u: number, v: number, out: THREE.Vector3) => out.set(u, v, 0.13 + 0.19 * (1 - (u * u + v * v) / (R * R)));
+  const at = (r: number, d: number): Point => [r * Math.cos(rad(d)), r * Math.sin(rad(d))];
+  const arc = (r: number, from: number, to: number, n: number) =>
+    Array.from({ length: n + 1 }, (_, i) => at(r, from + ((to - from) * i) / n));
+  return new Assembly<MaterialName>()
+    .add("armour", plate(dome, [...arc(0.395, -28.5, 28.5, 10), at(0.085, 24), at(0.085, -24)], { depth: 0.024, bevel: 0.007, round: 0.012, closed: true }))
+    .add("satin", plate(dome, [...arc(0.33, -19, 19, 6), at(0.17, 14), at(0.17, -14)], { depth: 0.012, bevel: 0.004, lift: 0.022, round: 0.012 }))
+    .add("copper", plate(dome, strip(arc(0.363, -23, 23, 8), 0.008), { depth: 0.004, bevel: 0.001, lift: 0.023, round: 0 }))
+    .build();
+}
+
 export type RobotGeometry = ReturnType<typeof buildRobot>;
 
 export function buildRobot() {
@@ -669,6 +683,7 @@ export function buildRobot() {
     armLeft: arm(false),
     armRight: arm(true),
     socket: socket(),
+    shell: shellPetal(),
     rings: RING_RADII.map((_, i) => coreRing(i)),
     /** Points along the eye line, for the scanning light. */
     eyePath: EYE_LINE.map(([u, v]) => HEAD(u, v, new THREE.Vector3()).multiplyScalar(0.975).add(new THREE.Vector3(0, HEAD_Y * 0.025, 0)).toArray()),

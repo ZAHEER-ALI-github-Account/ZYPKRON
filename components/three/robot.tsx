@@ -4,10 +4,13 @@ import { useFrame } from "@react-three/fiber";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { NODES } from "@/lib/graphlock/graph";
-import { createMaterials, type Materials } from "./materials";
-import { CORE_CENTRE, NECK, RING_RADII, type PartGeometry, type RobotGeometry } from "./robot-geometry";
-import { live, studio, useStage, type RobotState } from "./stage-store";
+import { Core } from "./core";
+import { createMaterials } from "./materials";
+import { Part } from "./part";
+import { NECK, type PartGeometry, type RobotGeometry } from "./robot-geometry";
+import type { Shell, ShellPart } from "./shell-model";
+import { currentMoment, live, studio, useStage, type RobotState } from "./stage-store";
+import { useSceneRoot } from "./use-scene-root";
 
 const { damp, lerp, smoothstep, clamp } = THREE.MathUtils;
 
@@ -42,34 +45,21 @@ const SPREAD: Record<string, [number, number, number]> = {
 const WHITE = new THREE.Color("#ffffff");
 const HINGE: [number, number, number] = [0.66, -1.5, 0.26];
 
-function Part({ part, materials }: { part: PartGeometry; materials: Materials }) {
-  return part.map(({ material, geometry }) => (
-    <mesh
-      key={material}
-      geometry={geometry}
-      material={materials[material]}
-      castShadow={material !== "glow" && material !== "glass"}
-      receiveShadow={material !== "glow" && material !== "glass"}
-    />
-  ));
-}
-
-export function Robot({ geometry, reduced }: { geometry: RobotGeometry; reduced: boolean }) {
+export function Robot({ geometry, shell, reduced }: { geometry: RobotGeometry; shell: Shell; reduced: boolean }) {
   const [materials] = useState(() => createMaterials());
   useEffect(() => () => Object.values(materials).forEach((m) => m.dispose()), [materials]);
   const pathname = usePathname();
-  const root = useRef<THREE.Group>(null);
+  const { root } = useSceneRoot("robot");
   const parts = useRef<Record<string, THREE.Object3D>>({});
   useEffect(() => {
     root.current?.traverse((o) => {
-      if (o.name) parts.current[o.name] = o;
+      if (o.name) parts.current[o.name] ??= o;
     });
-  }, []);
-  const heart = useRef<THREE.PointLight>(null);
+  }, [root]);
   const eye = useMemo(() => new THREE.MeshBasicMaterial({ toneMapped: false }), []);
   const spark = useMemo(() => new THREE.MeshBasicMaterial({ toneMapped: false }), []);
   const scan = useRef<THREE.Mesh>(null);
-  const pose = useRef({ open: 0, spread: 0, explode: 0, yaw: 0, pitch: 0, recoil: 0, light: new THREE.Color(LIGHT.idle) });
+  const pose = useRef({ open: 0, spread: 0, shell: 0, explode: 0, yaw: 0, pitch: 0, recoil: 0, pulse: 1, light: new THREE.Color(LIGHT.idle) });
   const target = useMemo(() => new THREE.Color(), []);
 
   useFrame(({ clock }, rawDelta) => {
@@ -77,6 +67,7 @@ export function Robot({ geometry, reduced }: { geometry: RobotGeometry; reduced:
     const t = clock.elapsedTime;
     const state = useStage.getState().robot;
     const p = pose.current;
+    const moment = currentMoment();
     const ease = reduced ? 1000 : 1;
 
     const home = pathname === "/";
@@ -84,11 +75,21 @@ export function Robot({ geometry, reduced }: { geometry: RobotGeometry; reduced:
     // Home: closed, open at chapter 1, nodes apart at 2 and 3, closed again at 4.
     const homeOpen = smoothstep(c, 0.25, 1) * (1 - smoothstep(c, 3.2, 3.95));
     const homeSpread = smoothstep(c, 1.2, 2) * (1 - smoothstep(c, 2.9, 3.35));
-    const busy = state === "encrypting" || state === "decrypting";
-    const open = studio.open ?? (home ? homeOpen : pathname === "/visualize" || busy ? 1 : 0);
-    p.open = damp(p.open, open, 5 * ease, dt);
-    p.spread = damp(p.spread, home ? homeSpread : 0, 5 * ease, dt);
-    p.explode = damp(p.explode, pathname === "/about" ? live.explode : 0, 5 * ease, dt);
+    // How it works: apart from the first step, put together again for the last one.
+    const about = pathname === "/about" ? live.part : -1;
+    const explode = smoothstep(about, -1, 0) * (1 - smoothstep(about, 4.2, 5));
+    const aboutNodes = smoothstep(about, 2.3, 3) * (1 - smoothstep(about, 3.2, 3.8));
+    if (moment) {
+      // The animation decides, so the doors match the trace exactly.
+      p.open = moment.open;
+      p.shell = moment.shell;
+      p.spread = moment.open * 0.55 * (1 - moment.shell);
+    } else {
+      p.open = damp(p.open, studio.open ?? (home ? homeOpen : explode * 0.3), 5 * ease, dt);
+      p.shell = damp(p.shell, smoothstep(about, 3.4, 4), 5 * ease, dt);
+      p.spread = damp(p.spread, home ? homeSpread : aboutNodes, 5 * ease, dt);
+    }
+    p.explode = damp(p.explode, explode, 5 * ease, dt);
     p.recoil = damp(p.recoil, state === "denied" ? 1 : 0, 9 * ease, dt);
 
     // The head follows the pointer, but only as far as a neck could turn.
@@ -99,7 +100,7 @@ export function Robot({ geometry, reduced }: { geometry: RobotGeometry; reduced:
     target.set(LIGHT[state]);
     p.light.lerp(target, 1 - Math.exp(-7 * ease * dt));
     // Denied pulses once a second, far below any flashing limit.
-    const pulse = state === "denied" && !reduced ? 0.75 + 0.25 * Math.sin(t * Math.PI * 2) : 1;
+    const pulse = (p.pulse = state === "denied" && !reduced ? 0.75 + 0.25 * Math.sin(t * Math.PI * 2) : 1);
     materials.glow.color.copy(p.light).multiplyScalar((0.95 + p.open * 0.35) * pulse);
     eye.color.copy(p.light).multiplyScalar(1.85 * pulse);
     spark.color.copy(p.light).lerp(WHITE, 0.45).multiplyScalar(2.4 * pulse);
@@ -133,29 +134,6 @@ export function Robot({ geometry, reduced }: { geometry: RobotGeometry; reduced:
       g.hingeRight.rotation.y = -swing * 2.15;
     }
 
-    RING_RADII.forEach((_, i) => {
-      const r = g[`ring${i + 1}`];
-      if (!r) return;
-      const turn = (i % 2 ? -1 : 1) * (0.1 + i * 0.03) * (busy ? 5 : 1);
-      if (!reduced) r.rotation.z += turn * dt;
-      r.position.z = 0.02 + p.open * i * 0.026 + p.spread * (0.05 + i * 0.05);
-      const tilt = p.spread * 0.16 * (i % 2 ? 1 : -1);
-      r.rotation.x = tilt;
-      r.rotation.y = tilt * 0.6;
-    });
-    NODES.forEach((id, i) => {
-      const n = g[`node${id}`];
-      if (!n) return;
-      const a = Math.PI / 2 - (i / 6) * Math.PI * 2;
-      const r = lerp(0.122, 0.31, p.spread);
-      n.position.set(Math.cos(a) * r, Math.sin(a) * r, 0.05 + p.open * 0.06 + p.spread * 0.36);
-      n.scale.setScalar(1 + p.spread * 0.75);
-    });
-    if (g.heart) g.heart.position.z = p.open * 0.05 + p.spread * 0.36;
-    if (heart.current) {
-      heart.current.color.copy(p.light);
-      heart.current.intensity = (0.1 + p.open * 0.45) * pulse;
-    }
     if (scan.current) {
       // A brighter point slides along the Z, slowing down at both ends.
       const along = reduced ? 1.5 : (0.5 - 0.5 * Math.cos(t * 0.9)) * (geometry.eyePath.length - 1.001);
@@ -167,6 +145,11 @@ export function Robot({ geometry, reduced }: { geometry: RobotGeometry; reduced:
   });
 
   const part = (p: PartGeometry) => <Part part={p} materials={materials} />;
+  /** Armour that a model may replace. */
+  const outer = (name: ShellPart) => {
+    const model = shell[name];
+    return model ? <primitive object={model} /> : part(geometry[name]);
+  };
   const neckBack: [number, number, number] = [-NECK[0], -NECK[1], -NECK[2]];
   const hingeBack = (side: 1 | -1): [number, number, number] => [-HINGE[0] * side, -HINGE[1], -HINGE[2]];
 
@@ -175,8 +158,8 @@ export function Robot({ geometry, reduced }: { geometry: RobotGeometry; reduced:
       <group position={NECK}>
         <group name="head">
           <group position={neckBack}>
-            <group name="helmet">{part(geometry.helmet)}</group>
-            <group name="jaw">{part(geometry.jaw)}</group>
+            <group name="helmet">{outer("helmet")}</group>
+            <group name="jaw">{outer("jaw")}</group>
             <group name="face">
               {part(geometry.face)}
               {geometry.eye.map(({ geometry: g }) => (
@@ -186,54 +169,33 @@ export function Robot({ geometry, reduced }: { geometry: RobotGeometry; reduced:
                 <sphereGeometry args={[0.0095, 24, 16]} />
               </mesh>
             </group>
-            <group name="visor">{part(geometry.visor)}</group>
+            <group name="visor">{outer("visor")}</group>
           </group>
         </group>
       </group>
-      <group name="neck">{part(geometry.neck)}</group>
-      <group name="collar">{part(geometry.collar)}</group>
+      <group name="neck">{outer("neck")}</group>
+      <group name="collar">{outer("collar")}</group>
       <group name="torso">
-        {part(geometry.torso)}
+        {outer("torso")}
         {part(geometry.socket)}
       </group>
-      <group name="back">{part(geometry.back)}</group>
+      <group name="back">{outer("back")}</group>
       <group name="doorLeft">
         <group name="hingeLeft">
-          <group position={hingeBack(1)}>{part(geometry.doorLeft)}</group>
+          <group position={hingeBack(1)}>{outer("doorLeft")}</group>
         </group>
       </group>
       <group name="doorRight">
         <group name="hingeRight">
-          <group position={hingeBack(-1)}>{part(geometry.doorRight)}</group>
+          <group position={hingeBack(-1)}>{outer("doorRight")}</group>
         </group>
       </group>
-      <group name="shoulderLeft">{part(geometry.shoulderLeft)}</group>
-      <group name="shoulderRight">{part(geometry.shoulderRight)}</group>
-      <group name="armLeft">{part(geometry.armLeft)}</group>
-      <group name="armRight">{part(geometry.armRight)}</group>
+      <group name="shoulderLeft">{outer("shoulderLeft")}</group>
+      <group name="shoulderRight">{outer("shoulderRight")}</group>
+      <group name="armLeft">{outer("armLeft")}</group>
+      <group name="armRight">{outer("armRight")}</group>
       <group name="core">
-        <group position={CORE_CENTRE}>
-          {geometry.rings.map((r, i) => (
-            <group key={i} name={`ring${i + 1}`}>
-              {part(r)}
-            </group>
-          ))}
-          {geometry.nodes.map((n, i) => (
-            <group key={i} name={`node${NODES[i]}`}>
-              {part(n.body)}
-              <mesh geometry={n.mark} material={materials.glow} />
-            </group>
-          ))}
-          <group name="heart">
-          <mesh material={materials.copper} position={[0, 0, 0.02]}>
-            <torusGeometry args={[0.042, 0.007, 16, 64]} />
-          </mesh>
-          <mesh material={materials.glow} position={[0, 0, 0.012]}>
-            <sphereGeometry args={[0.03, 40, 24]} />
-          </mesh>
-          <pointLight ref={heart} position={[0, 0, 0.14]} distance={1.5} decay={2} />
-          </group>
-        </group>
+        <Core geometry={geometry} materials={materials} pose={pose} reduced={reduced} />
       </group>
     </group>
   );

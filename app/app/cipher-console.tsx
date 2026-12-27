@@ -1,16 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useStage } from "@/components/three/stage-store";
+import { playSequence, stopSequence, useStage } from "@/components/three/stage-store";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { PasswordInput, Segmented, Switch, TextArea, TextButton } from "@/components/ui/field";
 import { Paths } from "@/components/ui/paths";
+import { SequenceBar } from "@/components/ui/sequence-bar";
 import { graphLock } from "@/lib/graphlock/client";
 import { MAX_CIPHERTEXT_CHARS } from "@/lib/graphlock/envelope";
 import { GraphLockError } from "@/lib/graphlock/errors";
 import type { Path } from "@/lib/graphlock/graph";
 import { generatePassword, passwordStrength } from "@/lib/password";
+import { deniedSequence, sequenceFor } from "@/lib/sequence";
 
 type Mode = "encrypt" | "decrypt";
 type Outcome =
@@ -60,19 +62,31 @@ export function CipherConsole() {
   const fileInput = useRef<HTMLInputElement>(null);
   const encrypting = mode === "encrypt";
   const [typing, setTyping] = useState(false);
-  const setRobot = useStage((s) => s.setRobot);
+  const playing = useStage((s) => s.playing);
+  const instant = useStage((s) => s.instant);
 
   // The robot shows what is really happening, and never the message itself.
   useEffect(() => {
-    if (outcome.kind === "busy") setRobot(encrypting ? "encrypting" : "decrypting");
-    else if (outcome.kind === "done") setRobot(outcome.mode === "encrypt" ? "locked" : "unlocked");
-    else if (outcome.kind === "error" && outcome.denied) setRobot("denied");
-    else setRobot(typing ? "listening" : "idle");
-  }, [outcome, encrypting, typing, setRobot]);
-  useEffect(() => () => setRobot("idle"), [setRobot]);
+    const robot = () => {
+      if (playing?.trace) return playing.mode === "encrypt" ? "encrypting" : "decrypting";
+      if (outcome.kind === "busy") return encrypting ? "encrypting" : "decrypting";
+      if (outcome.kind === "done") return outcome.mode === "encrypt" ? "locked" : "unlocked";
+      if (outcome.kind === "error" && outcome.denied) return "denied";
+      return typing ? "listening" : "idle";
+    };
+    useStage.setState({ robot: robot() });
+  }, [outcome, encrypting, typing, playing]);
+  useEffect(
+    () => () => {
+      stopSequence();
+      useStage.setState({ robot: "idle" });
+    },
+    [],
+  );
 
   function reset(next: Outcome = { kind: "idle" }) {
     runId.current++;
+    stopSequence();
     setOutcome(next);
   }
 
@@ -85,15 +99,19 @@ export function CipherConsole() {
   async function submit(event: React.SubmitEvent) {
     event.preventDefault();
     const id = ++runId.current;
+    stopSequence();
     setOutcome({ kind: "busy" });
     let next: Outcome;
+    let animate = () => {};
     try {
       if (encrypting) {
         const r = await graphLock("encrypt", text, password, aes);
         next = { kind: "done", mode, output: r.token, paths: r.paths, aes };
+        animate = () => playSequence(sequenceFor(r.trace), text);
       } else {
         const r = await graphLock("decrypt", text, password);
         next = { kind: "done", mode, output: r.text, paths: r.paths, aes: r.aes };
+        animate = () => playSequence(sequenceFor(r.trace), r.text);
       }
     } catch (error) {
       const known = error instanceof GraphLockError;
@@ -102,8 +120,12 @@ export function CipherConsole() {
         denied: known && error.code === "DENIED",
         message: known ? error.message : "Something went wrong. Please try again.",
       };
+      if (next.denied) animate = () => playSequence(deniedSequence());
     }
-    if (id === runId.current) setOutcome(next);
+    if (id !== runId.current) return;
+    // The result goes on the page first. The animation only plays next to it.
+    setOutcome(next);
+    animate();
   }
 
   async function openFile(file: File | undefined) {
@@ -141,6 +163,7 @@ export function CipherConsole() {
             spellCheck={encrypting}
             placeholder={encrypting ? "Write in any language" : "Starts with WlBLM"}
             required={!encrypting}
+            data-glyph-source=""
             onChange={(e) => setText(e.target.value)}
             action={<TextButton onClick={() => fileInput.current?.click()}>Open file</TextButton>}
           />
@@ -179,6 +202,15 @@ export function CipherConsole() {
               onChange={setAes}
             />
           )}
+          <Switch
+            label="Instant mode"
+            hint="Shows the result without the robot animation."
+            checked={instant}
+            onChange={(on) => {
+              useStage.setState({ instant: on });
+              if (on) stopSequence();
+            }}
+          />
           <div className="flex flex-wrap gap-3 pt-1">
             <Button type="submit" look="primary" disabled={outcome.kind === "busy"} className="min-w-36">
               {outcome.kind === "busy" ? "Working" : encrypting ? "Encrypt" : "Decrypt"}
@@ -196,6 +228,7 @@ export function CipherConsole() {
           </div>
         </form>
 
+        <SequenceBar />
         <div role="status" className="sr-only">
           {outcome.kind === "busy" && "Working"}
           {outcome.kind === "done" && (outcome.mode === "encrypt" ? "Message encrypted." : "Message decrypted.")}
@@ -213,6 +246,7 @@ export function CipherConsole() {
             </h2>
             <output
               data-testid="result"
+              data-glyph-target=""
               dir="auto"
               // Long results scroll, so the box must be reachable by keyboard.
               tabIndex={0}

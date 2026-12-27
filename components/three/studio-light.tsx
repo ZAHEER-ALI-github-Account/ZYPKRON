@@ -1,9 +1,25 @@
 "use client";
 
 import { Environment, Lightformer } from "@react-three/drei";
+import { useFrame } from "@react-three/fiber";
+import { usePathname } from "next/navigation";
+import { useRef, useState } from "react";
+import * as THREE from "three";
+import { PLACE, sceneOf } from "./scenes";
 
 /** A photo studio built in code: soft boxes for reflections, a key light for shadows and a copper rim. */
 export function StudioLight({ shadows }: { shadows: boolean }) {
+  const rig = useRef<THREE.Group>(null);
+  const pathname = usePathname();
+  const [target] = useState(() => new THREE.Object3D());
+  // One set of lamps moves with the camera, so no scene pays for the others.
+  useFrame((_, delta) => {
+    if (!rig.current) return;
+    const scene = sceneOf(pathname);
+    const [x, y, z] = PLACE[scene];
+    const k = 1 - Math.exp(-6 * Math.min(delta, 0.05));
+    rig.current.position.lerp(new THREE.Vector3(x, y + (scene === "robot" ? 0 : 0.4), z), k);
+  });
   return (
     <>
       <Environment resolution={512} frames={1} environmentIntensity={1}>
@@ -23,23 +39,26 @@ export function StudioLight({ shadows }: { shadows: boolean }) {
         {/* Dim front fill */}
         <Lightformer form="rect" intensity={0.7} position={[0, 0.5, 6]} rotation-y={Math.PI} scale={[8, 5, 1]} />
       </Environment>
-      <spotLight
-        position={[-3.2, 4.2, 4.4]}
-        target-position={[0, -0.9, 0]}
-        angle={0.5}
-        penumbra={0.9}
-        intensity={125}
-        color="#f4f3f0"
-        castShadow={shadows}
-        shadow-mapSize={[2048, 2048]}
-        shadow-bias={-0.0003}
-        shadow-normalBias={0.012}
-        shadow-radius={5}
-        shadow-camera-near={2}
-        shadow-camera-far={12}
-      />
-      <spotLight position={[3.6, 1.6, -3.4]} angle={0.7} penumbra={1} intensity={60} color="#ff9450" />
-      <spotLight position={[-3.8, 0.6, -3]} angle={0.7} penumbra={1} intensity={18} color="#dfe6f0" />
+      <group ref={rig}>
+        <primitive object={target} />
+        <spotLight
+          position={[-3.2, 4.2, 4.4]}
+          target={target}
+          angle={0.5}
+          penumbra={0.9}
+          intensity={125}
+          color="#f4f3f0"
+          castShadow={shadows}
+          shadow-mapSize={[2048, 2048]}
+          shadow-bias={-0.0003}
+          shadow-normalBias={0.012}
+          shadow-radius={5}
+          shadow-camera-near={2}
+          shadow-camera-far={12}
+        />
+        <spotLight target={target} position={[3.6, 1.6, -3.4]} angle={0.7} penumbra={1} intensity={60} color="#ff9450" />
+        <spotLight target={target} position={[-3.8, 0.6, -3]} angle={0.7} penumbra={1} intensity={18} color="#dfe6f0" />
+      </group>
     </>
   );
 }

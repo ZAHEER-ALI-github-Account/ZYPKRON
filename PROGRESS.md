@@ -6,8 +6,8 @@ Spec: `build.md`. Resume from the first unchecked phase.
 - [x] Phase 2: GraphLock
 - [x] Phase 3: twelve ciphers
 - [x] Phase 4: website without 3D
-- [ ] Phase 5: robot and scenes. Built and all checks pass. WAITING FOR USER APPROVAL of the robot
-- [ ] Phase 6: signature animations
+- [x] Phase 5: robot and scenes. Robot approved by the user
+- [x] Phase 6: signature animations
 - [ ] Phase 7: finish
 
 ## Known issues / decisions
@@ -18,9 +18,8 @@ Spec: `build.md`. Resume from the first unchecked phase.
 - Robot geometry is generated in code (`components/three/robot-geometry.ts`) inside a worker. Studio shots: `npx next dev -p 3128`, then `bash scripts/shoot.sh out.png`. Page shots: `node scripts/stage-shots.mjs`. Frame rate: `node scripts/fps.mjs` (production server on 3127).
 - After robot changes, re-render the no-WebGL picture with `scripts/render-still.mjs` and save it as `public/zpk-12.webp`.
 
-## Still to do from section 5.3
-- Optional `public/models/robot.glb` shell, checked at build time.
-
 ## Phase 6 notes
-- `/lab` has no 3D yet, and `/visualize` shows the open core next to the 2D graph.
-- Encrypt and decrypt already switch the robot state, but the full 6-second sequence is not built.
+- `lib/sequence.ts` holds the animation timing. It reads the real trace, and the robot and the tests both use it.
+- `playSequence` in `components/three/stage-store.ts` starts an animation. It does nothing with instant mode, reduced motion or no 3D.
+- `public/models/robot.glb` is optional and checked in `next.config.ts` at build time (`components/three/shell-model.ts`).
+- Pictures: `node scripts/sequence-shots.mjs 1440 app` (or `graph`, `lab`, `about`; `360` for phone), with the dev server on 3128.

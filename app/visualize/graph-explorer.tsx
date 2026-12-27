@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { live, useStage, type GraphView } from "@/components/three/stage-store";
 import { GraphSvg } from "@/components/graph/graph-svg";
 import { Button } from "@/components/ui/button";
 import { Segmented, TextInput } from "@/components/ui/field";
@@ -107,11 +108,41 @@ export function GraphExplorer() {
             {error}
           </p>
         )}
+        {result?.traces.length === 1 && <Player key={result.id} trace={result.traces[0]} />}
+        {result?.traces.length === 2 && <Compare {...result} />}
       </div>
-      {result?.traces.length === 1 && <Player key={result.id} trace={result.traces[0]} />}
-      {result?.traces.length === 2 && <Compare {...result} />}
     </div>
   );
+}
+
+/** Shows a path in the 3D graph until the component goes away. */
+function useGraph3D({ path, second, step }: GraphView) {
+  useEffect(() => {
+    live.graph = { path, second, step };
+  }, [path, second, step]);
+  useEffect(
+    () => () => {
+      live.graph = null;
+    },
+    [],
+  );
+}
+
+/** On phones the 3D graph stays in view while the player is on screen. */
+function usePinnedStage() {
+  const section = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!section.current) return;
+    const observer = new IntersectionObserver(([e]) => useStage.setState({ pinned: e.isIntersecting }), {
+      rootMargin: "-60% 0px 0px 0px",
+    });
+    observer.observe(section.current);
+    return () => {
+      observer.disconnect();
+      useStage.setState({ pinned: false });
+    };
+  }, []);
+  return section;
 }
 
 function Player({ trace }: { trace: Trace }) {
@@ -123,6 +154,9 @@ function Player({ trace }: { trace: Trace }) {
   const before = index ? trace.steps[index - 1].bytes : trace.start;
   const info = STEP_INFO[step];
   const shownRound = Math.min(round, ROUNDS - 1);
+  const flat = useStage((s) => s.failed || !s.ready);
+  const section = usePinnedStage();
+  useGraph3D({ path: trace.paths[shownRound], step });
 
   useEffect(() => {
     if (!playing) return;
@@ -139,14 +173,18 @@ function Player({ trace }: { trace: Trace }) {
   };
 
   return (
-    <section aria-label="Path player" className="mt-10 grid gap-8 lg:grid-cols-[1.15fr_1fr]">
-      <div>
+    <section ref={section} aria-label="Path player" className="mt-10 space-y-6">
+      {flat ? (
         <GraphSvg
           path={trace.paths[shownRound]}
           active={step}
           title={`Round ${shownRound + 1} path: ${trace.paths[shownRound].join(", ")}`}
         />
-      </div>
+      ) : (
+        <p className="font-mono text-copper">
+          Round {shownRound + 1} path: {trace.paths[shownRound].join(" → ")}
+        </p>
+      )}
       <div className="space-y-6">
         <div className="flex flex-wrap gap-3">
           <Button
@@ -197,12 +235,16 @@ function Player({ trace }: { trace: Trace }) {
 
 function Compare({ traces, names }: { traces: Trace[]; names: string[] }) {
   const [round, setRound] = useState(0);
+  useGraph3D({ path: traces[0].paths[round], second: traces[1].paths[round] });
   const same = traces[0].paths.filter((p, i) => p.join() === traces[1].paths[i].join()).length;
   return (
     <section aria-label="Comparison" className="mt-10">
       <div className="mb-6 max-w-xs">
         <Segmented showLegend legend="Round" options={ROUND_OPTIONS} value={round} onChange={setRound} />
       </div>
+      <p className="mb-6 text-sm text-ash">
+        In the 3D graph, the copper path belongs to the first password and the white path to the second.
+      </p>
       <div className="grid gap-10 md:grid-cols-2">
         {traces.map((trace, i) => (
           <div key={i} className="min-w-0 space-y-4">

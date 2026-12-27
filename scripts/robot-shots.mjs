@@ -32,7 +32,7 @@ console.log("GPU", await page.evaluate(() => {
 }));
 for (const [name, { open, state = "idle", ...view }] of Object.entries(VIEWS)) {
   if (wanted.length && !wanted.includes(name)) continue;
-  await page.evaluate(([v, o, s]) => { window.zpkStudio.view = v; window.zpkStudio.open = o; window.zpkStage.getState().setRobot(s); }, [view, open, state]);
+  await page.evaluate(([v, o, s]) => { window.zpkStudio.view = v; window.zpkStudio.open = o; window.zpkStage.setState({ robot: s }); }, [view, open, state]);
   await page.waitForTimeout(open || state !== "idle" ? 1500 : 500);
   await page.screenshot({ path: `screenshots/robot/${name}.png` });
 }

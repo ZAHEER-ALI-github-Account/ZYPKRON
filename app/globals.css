@@ -133,11 +133,12 @@ body {
 :root {
   --stage-height: 46svh;
 }
+/* The canvas library switches pointer events on for itself, which would block the form. */
+.stage * {
+  pointer-events: none !important;
+}
 .stage[data-ready] {
   opacity: 1;
-}
-.stage[data-empty] {
-  display: none;
 }
 .stage-still {
   width: 100%;
@@ -146,8 +147,13 @@ body {
   object-position: center bottom;
 }
 @media (width < 64rem) {
+  /* Keyboard focus never lands under the fixed 3D area. */
+  html:has(.stage:is([data-page="/"], [data-page="/about"], [data-pinned])) {
+    scroll-padding-top: calc(4.5rem + var(--stage-height));
+  }
   .stage[data-page="/"],
-  .stage[data-page="/about"] {
+  .stage[data-page="/about"],
+  .stage[data-pinned] {
     position: fixed;
   }
   .stage::after {
@@ -164,6 +170,14 @@ body {
     inset: 0;
     z-index: 0;
     height: auto;
+    background: none;
+  }
+  /* Letters fly over the form for a moment. */
+  .stage[data-front] {
+    z-index: 15;
+  }
+  .stage[data-front]::after {
+    opacity: 0;
   }
   /* Fades the robot out behind the text column. */
   .stage::after {
@@ -172,8 +186,15 @@ body {
     inset: 0;
     background: linear-gradient(90deg, var(--color-void) 30%, transparent 50%);
   }
-  .stage[data-page="/visualize"]::after {
-    background: linear-gradient(270deg, var(--color-void) 48%, transparent 62%);
+  .stage[data-page="/about"]::after {
+    background: linear-gradient(90deg, var(--color-void) 40%, transparent 54%);
+  }
+  .stage[data-page="/app"]::after {
+    background: linear-gradient(90deg, var(--color-void) 47%, transparent 57%);
+  }
+  .stage[data-page="/visualize"]::after,
+  .stage[data-page="/lab"]::after {
+    background: linear-gradient(270deg, var(--color-void) 48%, transparent 57%);
   }
   .stage-still {
     width: 56%;

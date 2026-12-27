@@ -11,7 +11,7 @@ export function ScrollDirector() {
   const pathname = usePathname();
   useEffect(() => {
     live.chapter = 0;
-    live.explode = 0;
+    live.part = -1;
     gsap.registerPlugin(ScrollTrigger);
     const context = gsap.context(() => {
       document.querySelectorAll<HTMLElement>("[data-chapter]").forEach((section) => {
@@ -27,11 +27,16 @@ export function ScrollDirector() {
       });
       const exploded = document.querySelector<HTMLElement>("[data-exploded]");
       if (exploded) {
-        ScrollTrigger.create({
-          trigger: exploded.querySelector("ol"),
-          start: "top 22%",
-          end: "34% 50%",
-          onUpdate: ({ progress }) => (live.explode = progress),
+        exploded.querySelectorAll<HTMLElement>("[data-part]").forEach((item) => {
+          const part = Number(item.dataset.part);
+          ScrollTrigger.create({
+            trigger: item.querySelector("h2"),
+            // The first part is already on screen, so it waits for the first scroll.
+            start: part ? "top bottom" : () => `top ${Math.min(innerHeight, item.querySelector("h2")!.getBoundingClientRect().top + scrollY - 40)}px`,
+            end: () => (innerWidth < 1024 ? "top 70%" : "top 50%"),
+            invalidateOnRefresh: true,
+            onUpdate: ({ progress }) => (live.part = part - 1 + progress),
+          });
         });
         // On phones the robot area scrolls away with the end of this section.
         const stage = document.querySelector<HTMLElement>(".stage");

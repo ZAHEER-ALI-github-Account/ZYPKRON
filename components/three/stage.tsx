@@ -38,15 +38,12 @@ class Guard extends Component<{ children: ReactNode }> {
   state = { broken: false };
   static getDerivedStateFromError = () => ({ broken: true });
   componentDidCatch() {
-    useStage.getState().setFailed();
+    useStage.setState({ failed: true });
   }
   render() {
     return this.state.broken ? null : this.props.children;
   }
 }
-
-/** Pages without a robot scene. */
-const EMPTY = new Set(["/lab"]);
 
 /** The one 3D canvas. It stays mounted while the pages change in front of it. */
 export function Stage() {
@@ -59,13 +56,13 @@ export function Stage() {
   const reduced = useMedia("(prefers-reduced-motion: reduce)");
   const phone = useMedia("(max-width: 767px), (pointer: coarse)");
   const visible = useSyncExternalStore(subscribeVisibility, () => !document.hidden, () => true);
-  const empty = EMPTY.has(pathname);
+  const pinned = useStage((s) => s.pinned || s.playing !== null);
 
   // Text and forms come first: 3D starts once the page is idle.
   useEffect(() => {
     const begin = () => {
       if (hasWebGL()) setStart(true);
-      else useStage.getState().setFailed();
+      else useStage.setState({ failed: true });
     };
     if ("requestIdleCallback" in window) {
       const id = requestIdleCallback(begin, { timeout: 1200 });
@@ -84,6 +81,11 @@ export function Stage() {
     return () => removeEventListener("pointermove", move);
   }, []);
 
+  // With reduced motion the camera does not travel. The picture fades instead.
+  useEffect(() => {
+    if (reduced) box.current?.animate([{ opacity: 0 }, { opacity: 1 }], 350);
+  }, [pathname, reduced]);
+
   useEffect(() => {
     if (!box.current) return;
     const observer = new IntersectionObserver(([entry]) => setOnScreen(entry.isIntersecting));
@@ -92,7 +94,7 @@ export function Stage() {
   }, []);
 
   return (
-    <div ref={box} className="stage" data-page={pathname} data-empty={empty || undefined} data-ready={ready || failed || undefined}>
+    <div ref={box} className="stage" data-page={pathname} data-pinned={pinned || undefined} data-ready={ready || failed || undefined}>
       {failed ? (
         // eslint-disable-next-line @next/next/no-img-element -- a plain file works without JavaScript image handling
         <img src="/zpk-12.webp" alt="" className="stage-still" />
@@ -100,7 +102,7 @@ export function Stage() {
         start && (
           <Guard>
             <Suspense>
-              <Scene active={visible && onScreen && !empty} reduced={reduced} phone={phone} />
+              <Scene active={visible && onScreen} reduced={reduced} phone={phone} />
             </Suspense>
           </Guard>
         )

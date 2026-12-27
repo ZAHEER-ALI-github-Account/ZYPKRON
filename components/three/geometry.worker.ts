@@ -1,7 +1,8 @@
 import type { BufferGeometry } from "three";
+import { buildLab } from "./lab-geometry";
 import { buildRobot } from "./robot-geometry";
 
-/** Builds the robot away from the page, so scrolling and typing never stall. */
+/** Builds the models away from the page, so scrolling and typing never stall. */
 const buffers: ArrayBuffer[] = [];
 const pack = (value: unknown): unknown => {
   if (Array.isArray(value)) return value.map(pack);
@@ -17,5 +18,7 @@ const pack = (value: unknown): unknown => {
   return value;
 };
 
-const packed = pack(buildRobot());
-self.postMessage(packed, { transfer: buffers });
+self.onmessage = ({ data }: MessageEvent<"robot" | "lab">) => {
+  const packed = pack(data === "lab" ? buildLab() : buildRobot());
+  self.postMessage(packed, { transfer: buffers });
+};
