@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useStage } from "@/components/three/stage-store";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { PasswordInput, Segmented, Switch, TextArea, TextButton } from "@/components/ui/field";
@@ -58,6 +59,17 @@ export function CipherConsole() {
   const runId = useRef(0);
   const fileInput = useRef<HTMLInputElement>(null);
   const encrypting = mode === "encrypt";
+  const [typing, setTyping] = useState(false);
+  const setRobot = useStage((s) => s.setRobot);
+
+  // The robot shows what is really happening, and never the message itself.
+  useEffect(() => {
+    if (outcome.kind === "busy") setRobot(encrypting ? "encrypting" : "decrypting");
+    else if (outcome.kind === "done") setRobot(outcome.mode === "encrypt" ? "locked" : "unlocked");
+    else if (outcome.kind === "error" && outcome.denied) setRobot("denied");
+    else setRobot(typing ? "listening" : "idle");
+  }, [outcome, encrypting, typing, setRobot]);
+  useEffect(() => () => setRobot("idle"), [setRobot]);
 
   function reset(next: Outcome = { kind: "idle" }) {
     runId.current++;
@@ -106,6 +118,7 @@ export function CipherConsole() {
 
   return (
     <div className="mx-auto max-w-[1520px] px-4 pt-8 pb-20 sm:px-8 lg:pt-12">
+      <div className="stage-space" />
       <div className="lg:w-[52%] lg:max-w-2xl">
         <h1 className="title-xl">{encrypting ? "Encrypt a message" : "Open a message"}</h1>
         <p className="mt-3 mb-7 max-w-lg text-ash">
@@ -114,7 +127,11 @@ export function CipherConsole() {
             : "Paste the encrypted text and enter the password that locked it."}
         </p>
 
-        <form onSubmit={submit} className="space-y-5">
+        <form
+          onSubmit={submit}
+          onFocus={() => setTyping(true)}
+          onBlur={() => setTyping(false)}
+          className="space-y-5">
           <Segmented legend="Mode" options={MODES} value={mode} onChange={(m) => switchMode(m)} />
           <TextArea
             label={encrypting ? "Message" : "Encrypted text"}

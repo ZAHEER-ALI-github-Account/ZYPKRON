@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Hanken_Grotesk, JetBrains_Mono, Michroma } from "next/font/google";
+import { ScrollDirector } from "@/components/three/scroll-director";
+import { Stage } from "@/components/three/stage";
 import { Footer } from "@/components/ui/footer";
 import { Navigation } from "@/components/ui/navigation";
 import "./globals.css";
@@ -19,7 +21,7 @@ export const viewport: Viewport = { themeColor: "#08090B" };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${display.variable} ${sans.variable} ${mono.variable}`}>
-      <body className="min-h-dvh antialiased">
+      <body className="flex min-h-dvh flex-col antialiased">
         <a
           href="#main"
           className="sr-only z-50 bg-copper px-4 py-3 font-semibold text-void focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
@@ -27,7 +29,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         <Navigation />
-        <main id="main" tabIndex={-1} className="relative z-10 pt-16 outline-none">
+        <Stage />
+        <ScrollDirector />
+        <main id="main" tabIndex={-1} className="relative z-10 w-full flex-1 pt-16 outline-none">
           {children}
         </main>
         <Footer />

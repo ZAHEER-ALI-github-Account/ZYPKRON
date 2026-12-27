@@ -12,7 +12,7 @@ const FACTS = [
 
 function Chapter({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
-    <section data-chapter={n} className="flex min-h-[86svh] items-center py-16 lg:min-h-svh">
+    <section data-chapter={n} className="flex min-h-[86svh] items-end py-16 lg:min-h-svh lg:items-center">
       <div className="max-w-md">
         <p className="tech mb-5 flex items-center gap-3">
           <span className="text-copper">0{n} / 04</span>
@@ -28,7 +28,8 @@ function Chapter({ n, title, children }: { n: number; title: string; children: R
 export default function Home() {
   return (
     <div className="mx-auto max-w-[1520px] px-4 sm:px-8">
-      <section data-chapter={0} className="flex min-h-[calc(100svh-4rem)] flex-col justify-end pb-8">
+      <div className="stage-space" />
+      <section data-chapter={0} className="flex flex-col justify-end pt-6 pb-8 lg:min-h-[calc(100svh-4rem)] lg:pt-0">
         <div className="lg:mb-auto lg:pt-[21svh]">
           <h1 className="font-display text-[clamp(2.3rem,6.6vw,6.4rem)] leading-none">ZYPKRON</h1>
           <p className="mt-6 max-w-md text-lg leading-relaxed text-ash">

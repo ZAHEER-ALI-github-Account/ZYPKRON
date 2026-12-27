@@ -20,7 +20,7 @@ export function Navigation() {
   const index = PAGES.findIndex((p) => p.href === pathname);
 
   return (
-    <header className="fixed inset-x-0 top-0 z-40 border-b border-steel/70 bg-void/95">
+    <header className="fixed inset-x-0 top-0 z-40 border-b border-steel/70 bg-void">
       <div className="mx-auto flex h-16 max-w-[1520px] items-center justify-between gap-6 px-4 sm:px-8">
         <Link href="/" onClick={() => setOpen(false)} className="flex items-center gap-3 font-display text-[0.95rem]">
           <Mark className="h-6 w-6 text-copper" />

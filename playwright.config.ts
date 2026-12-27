@@ -8,7 +8,7 @@ export default defineConfig({
   workers: 3,
   fullyParallel: true,
   // Uses the installed Google Chrome, so no browser download is needed.
-  use: { channel: "chrome", baseURL: `http://localhost:${PORT}` },
+  use: { channel: "chrome", launchOptions: { args: ["--enable-gpu", "--ignore-gpu-blocklist"] }, baseURL: `http://localhost:${PORT}` },
   webServer: {
     command: `npx next start -p ${PORT}`,
     url: `http://localhost:${PORT}`,

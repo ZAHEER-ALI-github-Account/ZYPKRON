@@ -1,0 +1,33 @@
+import { expect, test, type Page } from "@playwright/test";
+
+async function encryptWorks(page: Page) {
+  await page.getByLabel("Message", { exact: true }).fill("no 3D needed");
+  await page.getByLabel("Password", { exact: true }).fill("fallback-password");
+  await page.getByRole("button", { name: "Encrypt", exact: true }).click();
+  await expect(page.getByTestId("result")).toHaveText(/^WlBLMQ/);
+}
+
+test("shows a still robot and keeps working without WebGL", async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+      return type.startsWith("webgl") ? null : (original as (...a: unknown[]) => unknown).call(this, type, ...rest);
+    } as typeof original;
+  });
+  await page.goto("/app");
+  const still = page.locator(".stage img");
+  await expect(still).toBeVisible();
+  expect(await still.evaluate((img: HTMLImageElement) => img.decode().then(() => img.naturalWidth))).toBeGreaterThan(1000);
+  await expect(page.locator(".stage canvas")).toHaveCount(0);
+  await encryptWorks(page);
+});
+
+test("switches to the still robot if the 3D view crashes", async ({ page }) => {
+  await page.goto("/app");
+  await expect(page.locator(".stage[data-ready] canvas")).toBeVisible({ timeout: 40_000 });
+  await page
+    .locator(".stage canvas")
+    .evaluate((c: HTMLCanvasElement) => c.getContext("webgl2")!.getExtension("WEBGL_lose_context")!.loseContext());
+  await expect(page.locator(".stage img")).toBeVisible();
+  await encryptWorks(page);
+});

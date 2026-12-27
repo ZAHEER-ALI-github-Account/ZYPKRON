@@ -62,6 +62,7 @@ export function GraphExplorer() {
 
   return (
     <div className="mx-auto max-w-[1520px] px-4 pt-8 pb-20 sm:px-8 lg:pt-12">
+      <div className="stage-space" />
       <div className="lg:ml-auto lg:w-[56%]">
         <h1 className="title-xl">See the path a password draws</h1>
         <p className="mt-3 mb-7 max-w-xl text-ash">

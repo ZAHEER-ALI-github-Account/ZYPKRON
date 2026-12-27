@@ -80,6 +80,7 @@ const link = "text-copper underline decoration-copper/40 underline-offset-4 hove
 export default function AboutPage() {
   return (
     <div className="mx-auto max-w-[1520px] px-4 pt-8 sm:px-8 lg:pt-12">
+      <div className="stage-space" />
       <div data-exploded className="lg:w-[46%] lg:max-w-xl">
         <h1 className="title-xl">How a message gets locked</h1>
         <p className="mt-4 text-lg text-ash">
