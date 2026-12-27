@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { PLACE, sceneOf } from "./scenes";
 
 /** A photo studio built in code: soft boxes for reflections, a key light for shadows and a copper rim. */
-export function StudioLight({ shadows }: { shadows: boolean }) {
+export function StudioLight({ shadows, fine }: { shadows: boolean; fine: boolean }) {
   const rig = useRef<THREE.Group>(null);
   const pathname = usePathname();
   const [target] = useState(() => new THREE.Object3D());
@@ -49,7 +49,8 @@ export function StudioLight({ shadows }: { shadows: boolean }) {
           intensity={125}
           color="#f4f3f0"
           castShadow={shadows}
-          shadow-mapSize={[2048, 2048]}
+          key={fine ? "fine" : "light"}
+          shadow-mapSize={fine ? [2048, 2048] : [1024, 1024]}
           shadow-bias={-0.0003}
           shadow-normalBias={0.012}
           shadow-radius={5}

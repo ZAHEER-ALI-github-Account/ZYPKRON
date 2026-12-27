@@ -5,6 +5,7 @@ import { useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { NODES, type NodeId } from "@/lib/graphlock/graph";
 import type { Moment } from "@/lib/sequence";
+import { Halo } from "./halo";
 import type { Materials } from "./materials";
 import { Part } from "./part";
 import { CORE_CENTRE, RING_RADII, type RobotGeometry } from "./robot-geometry";
@@ -50,6 +51,8 @@ function energyAt(m: Moment | null, pose: CorePose, out: THREE.Vector3): boolean
   out.z += 0.045;
   return true;
 }
+
+const coreGlow = (pose: CorePose) => pose.open * (1 - pose.shell * 0.6) * 0.26;
 
 export function Core({ geometry, materials, pose: poseRef, reduced }: { geometry: RobotGeometry; materials: Materials; pose: RefObject<CorePose>; reduced: boolean }) {
   const rings = useRef<(THREE.Group | null)[]>([]);
@@ -163,6 +166,7 @@ export function Core({ geometry, materials, pose: poseRef, reduced }: { geometry
           <mesh geometry={node.mark} material={lights.nodes[i]} />
         </group>
       ))}
+      <Halo pose={poseRef} position={[0, 0, 0.44]} size={[1.25, 1.25]} strength={coreGlow} />
       <group ref={heart} name="heart">
         <mesh material={materials.copper} position={[0, 0, 0.02]}>
           <torusGeometry args={[0.042, 0.007, 16, 64]} />

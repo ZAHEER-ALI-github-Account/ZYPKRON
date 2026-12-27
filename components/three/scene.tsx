@@ -18,13 +18,23 @@ import { loadShell } from "./shell-model";
 import { live, studio, useStage } from "./stage-store";
 import { StudioLight } from "./studio-light";
 
-/** Tells the page that the robot is on screen, after two finished frames. */
-function FirstFrame() {
+/** Tells the page that the robot is on screen, and saves half of the shadow work on weaker graphics chips. */
+function FrameKeeper({ halfShadows }: { halfShadows: boolean }) {
   const frames = useRef(0);
-  useFrame(() => {
+  useFrame(({ gl }) => {
     if (frames.current++ === 2) useStage.setState({ ready: true });
+    gl.shadowMap.autoUpdate = !halfShadows;
+    gl.shadowMap.needsUpdate = halfShadows && frames.current % 2 === 0;
   });
   return null;
+}
+
+/** Graphics built into the processor cannot run the full glow effect at a smooth speed. */
+function hasStrongGraphics(gl: THREE.WebGLRenderer) {
+  const context = gl.getContext();
+  const info = context.getExtension("WEBGL_debug_renderer_info");
+  const name = String(context.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : context.RENDERER));
+  return /nvidia|geforce|quadro|radeon (rx|pro)|apple m\d|\barc\b/i.test(name);
 }
 
 /** Quality drops in this order: effects, then shadows, then resolution. */
@@ -35,7 +45,8 @@ export default function Scene({ active, reduced, phone }: { active: boolean; red
   // A scene is built on the first visit and then kept.
   const [visited, setVisited] = useState({ graph: false, lab: false });
   if (scene !== "robot" && !visited[scene]) setVisited({ ...visited, [scene]: true });
-  const [quality, setQuality] = useState(phone ? 2 : 3);
+  const [quality, setQuality] = useState(2);
+  const ready = useStage((s) => s.ready);
   const maxDpr = phone ? 1.25 : 1.75;
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
 
@@ -57,18 +68,27 @@ export default function Scene({ active, reduced, phone }: { active: boolean; red
     <Canvas
       aria-hidden="true"
       frameloop={active ? "always" : "never"}
-      dpr={quality > 0 ? [1, maxDpr] : 1}
+      // The glow effect needs extra pixels to keep thin bright edges smooth.
+      dpr={quality > 2 ? [1.5, maxDpr] : [1, quality > 0 ? Math.min(1.5, maxDpr) : 1.25]}
       shadows={quality > 1 ? "percentage" : false}
       gl={{ antialias: true, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping }}
       camera={{ fov: 27, near: 0.5, far: 30, position: [1.5, 0, 5] }}
-      onCreated={({ gl }) => setCanvas(gl.domElement)}
+      onCreated={({ gl }) => {
+        setCanvas(gl.domElement);
+        if (!phone && hasStrongGraphics(gl)) setQuality(3);
+      }}
     >
-      <PerformanceMonitor
-        bounds={() => [phone ? 28 : 45, 1000]}
-        onDecline={() => !studio.view && setQuality((q) => Math.max(0, q - 1))}
-      />
+      {/* Loading is always uneven, so measuring starts with the first finished picture. */}
+      {ready && (
+        <PerformanceMonitor
+          key={quality}
+          iterations={6}
+          bounds={() => [phone ? 28 : 48, 1000]}
+          onDecline={() => !studio.view && setQuality((q) => Math.max(0, q - 1))}
+        />
+      )}
       <CameraRig reduced={reduced} />
-      <StudioLight shadows={quality > 1} />
+      <StudioLight shadows={quality > 1} fine={quality > 2} />
       <Robot geometry={geometry} shell={shell} reduced={reduced} />
       <Glyphs />
       {visited.graph && <GraphScene geometry={geometry} reduced={reduced} />}
@@ -80,7 +100,7 @@ export default function Scene({ active, reduced, phone }: { active: boolean; red
           <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
         </EffectComposer>
       )}
-      <FirstFrame />
+      <FrameKeeper halfShadows={quality === 2} />
     </Canvas>
   );
 }

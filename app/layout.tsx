@@ -14,6 +14,14 @@ export const metadata: Metadata = {
   title: { default: "ZYPKRON: encrypt text with GraphLock", template: "%s | ZYPKRON" },
   description:
     "Encrypt text in your browser with GraphLock, a password-driven graph of classical cipher parts.",
+  // Vercel sets this address during the build. Link previews need a full address for the image.
+  metadataBase: new URL(
+    process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000",
+  ),
+  applicationName: "ZYPKRON",
+  authors: [{ name: "Zaheer Ali" }, { name: "Pawan" }, { name: "Karan" }],
+  openGraph: { type: "website", siteName: "ZYPKRON", locale: "en" },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = { themeColor: "#08090B" };

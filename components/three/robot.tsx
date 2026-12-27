@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Core } from "./core";
+import { Halo } from "./halo";
 import { createMaterials } from "./materials";
 import { Part } from "./part";
 import { NECK, type PartGeometry, type RobotGeometry } from "./robot-geometry";
@@ -45,6 +46,8 @@ const SPREAD: Record<string, [number, number, number]> = {
 const WHITE = new THREE.Color("#ffffff");
 const HINGE: [number, number, number] = [0.66, -1.5, 0.26];
 
+const eyeGlow = () => 0.3;
+
 export function Robot({ geometry, shell, reduced }: { geometry: RobotGeometry; shell: Shell; reduced: boolean }) {
   const [materials] = useState(() => createMaterials());
   useEffect(() => () => Object.values(materials).forEach((m) => m.dispose()), [materials]);
@@ -57,6 +60,12 @@ export function Robot({ geometry, shell, reduced }: { geometry: RobotGeometry; s
     });
   }, [root]);
   const eye = useMemo(() => new THREE.MeshBasicMaterial({ toneMapped: false }), []);
+  // Without the full glow effect, the visor glass would dim the eye. This layer gives the light back.
+  const eyeFront = useMemo(
+    () => new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.62, depthWrite: false }),
+    [],
+  );
+  const eyeLayer = useRef<THREE.Group>(null);
   const spark = useMemo(() => new THREE.MeshBasicMaterial({ toneMapped: false }), []);
   const scan = useRef<THREE.Mesh>(null);
   const pose = useRef({ open: 0, spread: 0, shell: 0, explode: 0, yaw: 0, pitch: 0, recoil: 0, pulse: 1, light: new THREE.Color(LIGHT.idle) });
@@ -134,6 +143,8 @@ export function Robot({ geometry, shell, reduced }: { geometry: RobotGeometry; s
       g.hingeRight.rotation.y = -swing * 2.15;
     }
 
+    eyeFront.color.copy(eye.color);
+    if (eyeLayer.current) eyeLayer.current.visible = live.quality < 3;
     if (scan.current) {
       // A brighter point slides along the Z, slowing down at both ends.
       const along = reduced ? 1.5 : (0.5 - 0.5 * Math.cos(t * 0.9)) * (geometry.eyePath.length - 1.001);
@@ -150,6 +161,7 @@ export function Robot({ geometry, shell, reduced }: { geometry: RobotGeometry; s
     const model = shell[name];
     return model ? <primitive object={model} /> : part(geometry[name]);
   };
+  const [eyeLeft, eyeRight] = [geometry.eyePath[0], geometry.eyePath[3]];
   const neckBack: [number, number, number] = [-NECK[0], -NECK[1], -NECK[2]];
   const hingeBack = (side: 1 | -1): [number, number, number] => [-HINGE[0] * side, -HINGE[1], -HINGE[2]];
 
@@ -165,11 +177,22 @@ export function Robot({ geometry, shell, reduced }: { geometry: RobotGeometry; s
               {geometry.eye.map(({ geometry: g }) => (
                 <mesh key="eye" geometry={g} material={eye} />
               ))}
+              <group ref={eyeLayer} name="eyeFront">
+                {geometry.eye.map(({ geometry: g }) => (
+                  <mesh key="eye" geometry={g} material={eyeFront} renderOrder={5} />
+                ))}
+              </group>
               <mesh ref={scan} material={spark}>
                 <sphereGeometry args={[0.0095, 24, 16]} />
               </mesh>
             </group>
             <group name="visor">{outer("visor")}</group>
+            <Halo
+              pose={pose}
+              position={[0, (eyeLeft[1] + eyeRight[1]) / 2, Math.max(...geometry.eyePath.map((p) => p[2])) + 0.17]}
+              size={[0.85, 0.4]}
+              strength={eyeGlow}
+            />
           </group>
         </group>
       </group>

@@ -42,7 +42,7 @@ export function CipherLab() {
                   type="button"
                   aria-pressed={c.id === selected}
                   onClick={() => choose(c.id)}
-                  className="flex min-h-11 w-full cursor-pointer items-baseline gap-4 border-b border-l-2 border-b-steel border-l-transparent bg-void py-2.5 pl-3 text-left text-ash transition-colors hover:text-bone aria-pressed:border-l-copper aria-pressed:bg-graphite aria-pressed:text-bone"
+                  className="flex h-full min-h-11 w-full cursor-pointer items-baseline gap-4 border-b border-l-2 border-b-steel border-l-transparent bg-void py-2.5 pl-3 text-left text-ash transition-colors hover:text-bone aria-pressed:border-l-copper aria-pressed:bg-graphite aria-pressed:text-bone"
                 >
                   <span className="tech w-5 shrink-0">{String(c.number).padStart(2, "0")}</span>
                   {c.name}

@@ -63,6 +63,7 @@ export function createMaterials(): Materials {
       ior: 1.6,
       transparent: true,
       opacity: 0.42,
+      depthWrite: false,
       side: THREE.FrontSide,
     }),
   };
