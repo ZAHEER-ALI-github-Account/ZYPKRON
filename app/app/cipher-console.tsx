@@ -1,0 +1,228 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
+import { PasswordInput, Segmented, Switch, TextArea, TextButton } from "@/components/ui/field";
+import { Paths } from "@/components/ui/paths";
+import { graphLock } from "@/lib/graphlock/client";
+import { MAX_CIPHERTEXT_CHARS } from "@/lib/graphlock/envelope";
+import { GraphLockError } from "@/lib/graphlock/errors";
+import type { Path } from "@/lib/graphlock/graph";
+import { generatePassword, passwordStrength } from "@/lib/password";
+
+type Mode = "encrypt" | "decrypt";
+type Outcome =
+  | { kind: "idle" }
+  | { kind: "busy" }
+  | { kind: "done"; mode: Mode; output: string; paths: Path[]; aes: boolean }
+  | { kind: "error"; message: string; denied: boolean };
+
+const MODES = [
+  { value: "encrypt", label: "Encrypt" },
+  { value: "decrypt", label: "Decrypt" },
+] as const;
+
+const BARS = ["bg-alarm", "bg-ember", "bg-copper", "bg-bone"];
+
+function StrengthHint({ password }: { password: string }) {
+  if (!password) return <>At least 8 characters. There is no way to recover a lost password.</>;
+  const { level, hint } = passwordStrength(password);
+  return (
+    <span className="flex items-center gap-3">
+      <span aria-hidden="true" className="flex gap-1">
+        {BARS.map((_, i) => (
+          <span key={i} className={`h-1 w-5 ${i <= level ? BARS[level] : "bg-steel"}`} />
+        ))}
+      </span>
+      {hint}
+    </span>
+  );
+}
+
+function download(text: string, mode: Mode) {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = mode === "encrypt" ? "zypkron-encrypted.txt" : "zypkron-message.txt";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function CipherConsole() {
+  const [mode, setMode] = useState<Mode>("encrypt");
+  const [text, setText] = useState("");
+  const [password, setPassword] = useState("");
+  const [aes, setAes] = useState(true);
+  const [outcome, setOutcome] = useState<Outcome>({ kind: "idle" });
+  const runId = useRef(0);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const encrypting = mode === "encrypt";
+
+  function reset(next: Outcome = { kind: "idle" }) {
+    runId.current++;
+    setOutcome(next);
+  }
+
+  function switchMode(next: Mode, nextText = "") {
+    reset();
+    setMode(next);
+    setText(nextText);
+  }
+
+  async function submit(event: React.SubmitEvent) {
+    event.preventDefault();
+    const id = ++runId.current;
+    setOutcome({ kind: "busy" });
+    let next: Outcome;
+    try {
+      if (encrypting) {
+        const r = await graphLock("encrypt", text, password, aes);
+        next = { kind: "done", mode, output: r.token, paths: r.paths, aes };
+      } else {
+        const r = await graphLock("decrypt", text, password);
+        next = { kind: "done", mode, output: r.text, paths: r.paths, aes: r.aes };
+      }
+    } catch (error) {
+      const known = error instanceof GraphLockError;
+      next = {
+        kind: "error",
+        denied: known && error.code === "DENIED",
+        message: known ? error.message : "Something went wrong. Please try again.",
+      };
+    }
+    if (id === runId.current) setOutcome(next);
+  }
+
+  async function openFile(file: File | undefined) {
+    if (!file) return;
+    if (file.size > MAX_CIPHERTEXT_CHARS) {
+      reset({ kind: "error", denied: false, message: "This file is too large. The limit is 256 KB." });
+      return;
+    }
+    reset();
+    setText(await file.text());
+  }
+
+  return (
+    <div className="mx-auto max-w-[1520px] px-4 pt-8 pb-20 sm:px-8 lg:pt-12">
+      <div className="lg:w-[52%] lg:max-w-2xl">
+        <h1 className="title-xl">{encrypting ? "Encrypt a message" : "Open a message"}</h1>
+        <p className="mt-3 mb-7 max-w-lg text-ash">
+          {encrypting
+            ? "The other person needs the encrypted text and the same password to read it."
+            : "Paste the encrypted text and enter the password that locked it."}
+        </p>
+
+        <form onSubmit={submit} className="space-y-5">
+          <Segmented legend="Mode" options={MODES} value={mode} onChange={(m) => switchMode(m)} />
+          <TextArea
+            label={encrypting ? "Message" : "Encrypted text"}
+            mono={!encrypting}
+            rows={encrypting ? 5 : 6}
+            value={text}
+            spellCheck={encrypting}
+            placeholder={encrypting ? "Write in any language" : "Starts with WlBLM"}
+            required={!encrypting}
+            onChange={(e) => setText(e.target.value)}
+            action={<TextButton onClick={() => fileInput.current?.click()}>Open file</TextButton>}
+          />
+          <input
+            ref={fileInput}
+            type="file"
+            accept=".txt,text/plain"
+            aria-label="Open a text file"
+            tabIndex={-1}
+            className="hidden"
+            onChange={(e) => {
+              void openFile(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+          <PasswordInput
+            label="Password"
+            value={password}
+            required
+            autoComplete={encrypting ? "new-password" : "off"}
+            onChange={(e) => setPassword(e.target.value)}
+            hint={encrypting ? <StrengthHint password={password} /> : undefined}
+            action={
+              encrypting && (
+                <TextButton onClick={() => setPassword(generatePassword())}>
+                  Generate<span className="max-xs:sr-only"> strong password</span>
+                </TextButton>
+              )
+            }
+          />
+          {encrypting && (
+            <Switch
+              label="Add AES-256-GCM"
+              hint="Recommended. It protects the message even if GraphLock has a weakness."
+              checked={aes}
+              onChange={setAes}
+            />
+          )}
+          <div className="flex flex-wrap gap-3 pt-1">
+            <Button type="submit" look="primary" disabled={outcome.kind === "busy"} className="min-w-36">
+              {outcome.kind === "busy" ? "Working" : encrypting ? "Encrypt" : "Decrypt"}
+            </Button>
+            <Button
+              onClick={() => {
+                reset();
+                setText("");
+                setPassword("");
+                setAes(true);
+              }}
+            >
+              Clear all
+            </Button>
+          </div>
+        </form>
+
+        <div role="status" className="sr-only">
+          {outcome.kind === "busy" && "Working"}
+          {outcome.kind === "done" && (outcome.mode === "encrypt" ? "Message encrypted." : "Message decrypted.")}
+        </div>
+        {outcome.kind === "error" && (
+          <div role="alert" className="cut mt-8 p-5 [--edge:var(--color-alarm)]">
+            {outcome.denied && <p className="mb-1 font-display text-[#ff6b6b]">ACCESS DENIED</p>}
+            <p>{outcome.message}</p>
+          </div>
+        )}
+        {outcome.kind === "done" && (
+          <section aria-labelledby="result-title" className="cut mt-8 space-y-5 p-5 sm:p-6">
+            <h2 id="result-title" className="title-md">
+              {outcome.mode === "encrypt" ? "Encrypted text" : "Your message"}
+            </h2>
+            <output
+              data-testid="result"
+              dir="auto"
+              // Long results scroll, so the box must be reachable by keyboard.
+              tabIndex={0}
+              className={`block max-h-72 overflow-y-auto border border-steel bg-void p-4 whitespace-pre-wrap ${outcome.mode === "encrypt" ? "font-mono text-sm break-all text-copper" : "wrap-anywhere"}`}
+            >
+              {outcome.output || <span className="text-ash">This message is empty.</span>}
+            </output>
+            <div className="flex flex-wrap gap-3">
+              <CopyButton text={outcome.output} />
+              <Button onClick={() => download(outcome.output, outcome.mode)}>Download .txt</Button>
+              {outcome.mode === "encrypt" && (
+                <Button onClick={() => switchMode("decrypt", outcome.output)}>Try decrypting it</Button>
+              )}
+            </div>
+            <div>
+              <h3 className="mb-2 text-sm font-semibold">Paths chosen by this password and salt</h3>
+              <Paths paths={outcome.paths} />
+              <p className="mt-2 text-sm text-ash">
+                {outcome.mode === "encrypt"
+                  ? "Encrypt again and the paths change, because every message gets a new salt."
+                  : "Decryption follows the same paths backwards, from round 4 to round 1."}
+                {!outcome.aes && " AES-256-GCM is off for this message."}
+              </p>
+            </div>
+          </section>
+        )}
+      </div>
+    </div>
+  );
+}

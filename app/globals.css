@@ -10,6 +10,7 @@
   --color-ember: #ff6a1a;
   --color-ion: #5cc8ff;
   --color-alarm: #ff3b3b;
+  --breakpoint-xs: 26rem;
 }
 
 @theme inline {
@@ -22,8 +23,97 @@ html {
   background: var(--color-void);
   color: var(--color-bone);
   color-scheme: dark;
+  scroll-padding-top: 6rem;
 }
 
 body {
   font-family: var(--font-sans), system-ui, sans-serif;
+  overflow-x: clip;
+}
+
+::selection {
+  background: var(--color-copper);
+  color: var(--color-void);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-copper);
+  outline-offset: 3px;
+}
+
+/* Cut-corner surfaces. The ::before layer is the fill, so the element's own background is the border. */
+@utility cut {
+  --cut: 14px;
+  --edge: var(--color-steel);
+  --fill: var(--color-graphite);
+  --shape: polygon(
+    0 0,
+    calc(100% - var(--cut)) 0,
+    100% var(--cut),
+    100% 100%,
+    var(--cut) 100%,
+    0 calc(100% - var(--cut))
+  );
+  position: relative;
+  isolation: isolate;
+  background: var(--edge);
+  clip-path: var(--shape);
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 1px;
+    z-index: -1;
+    background: var(--fill);
+    clip-path: var(--shape);
+  }
+}
+
+/* clip-path hides outlines, so cut buttons show focus as a bright inner frame. */
+@utility cut-focus {
+  &:focus-visible {
+    outline: none;
+    background: var(--color-bone);
+  }
+  &:focus-visible::before {
+    inset: 2px;
+    background: var(--color-void);
+  }
+  &:focus-visible::after {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    z-index: -1;
+    background: var(--fill);
+    clip-path: var(--shape);
+  }
+}
+
+@utility tech {
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--color-ash);
+}
+
+@utility title-xl {
+  font-family: var(--font-michroma), sans-serif;
+  font-size: clamp(1.45rem, 2.7vw, 2.5rem);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+@utility title-md {
+  font-family: var(--font-michroma), sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }
