@@ -3,7 +3,7 @@
 Spec: `build.md`. Resume from the first unchecked phase.
 
 - [x] Phase 1: setup
-- [ ] Phase 2: GraphLock
+- [x] Phase 2: GraphLock
 - [ ] Phase 3: twelve ciphers
 - [ ] Phase 4: website without 3D
 - [ ] Phase 5: robot and scenes (STOP for user approval)
