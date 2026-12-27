@@ -1,0 +1,103 @@
+{
+ "pathCount": 336,
+ "firstPath": "VKHRPO",
+ "lastPath": "OHRPVK",
+ "vectors": [
+  {
+   "text": "HELLO",
+   "password": "karachi123",
+   "saltHex": "000102030405060708090a0b0c0d0e0f",
+   "ivHex": null,
+   "paths": [
+    "KRHPOV",
+    "HOKVPR",
+    "POVKHR",
+    "RPHKVO"
+   ],
+   "token": "WlBLMQAAAQIDBAUGBwgJCgsMDQ4PeoWxSMsft0ak_CgAE_yiBF2kVYdkMPCGuNgVlCvLzQ8X16AWyEZ63-M8I83QdAb6"
+  },
+  {
+   "text": "HELLO",
+   "password": "karachi124",
+   "saltHex": "000102030405060708090a0b0c0d0e0f",
+   "ivHex": null,
+   "paths": [
+    "OKRVPH",
+    "PRHOVK",
+    "PRHOVK",
+    "HPOVRK"
+   ],
+   "token": "WlBLMQAAAQIDBAUGBwgJCgsMDQ4PJu5XgJgw88xFrVxOzYbRZXebR_GlvOvR13bRHZouKkxaRZO3XO8qObki4fGPlY9p"
+  },
+  {
+   "text": "",
+   "password": "karachi123",
+   "saltHex": "000102030405060708090a0b0c0d0e0f",
+   "ivHex": null,
+   "paths": [
+    "KRHPOV",
+    "HOKVPR",
+    "POVKHR",
+    "RPHKVO"
+   ],
+   "token": "WlBLMQAAAQIDBAUGBwgJCgsMDQ4Pa_g0I4ePtZglXDtpv0LQOM4SSFofiLH977nzeDd04kZGOAl-AX92h6si_5G_LaVI"
+  },
+  {
+   "text": "سلام 👋 ZYPKRON",
+   "password": "Pass-word-99",
+   "saltHex": "000102030405060708090a0b0c0d0e0f",
+   "ivHex": null,
+   "paths": [
+    "HVOPRK",
+    "VOKHPR",
+    "RPHKOV",
+    "KRHOVP"
+   ],
+   "token": "WlBLMQAAAQIDBAUGBwgJCgsMDQ4PiCjel9De5tP2tTM1l8oZGLGqZVvp5R_l90mJUMvJyW1H3XhIB2NofUdXNAOhfKhmoXBpWzDyM4FelYANNldV1g"
+  },
+  {
+   "text": "The quick brown fox jumps over the lazy dog",
+   "password": "Pass-word-99",
+   "saltHex": "000102030405060708090a0b0c0d0e0f",
+   "ivHex": "000102030405060708090a0b",
+   "paths": [
+    "HVOPRK",
+    "VOKHPR",
+    "RPHKOV",
+    "KRHOVP"
+   ],
+   "token": "WlBLMQEAAQIDBAUGBwgJCgsMDQ4PAAECAwQFBgcICQoLvPN54XkO6mEnNTDkyKzyvet4Ln5OgErmE1LEsYLPbenZ6XnmFzWq7C0J7KKMAKtFnfJDwGTuOD2fQGdh1bYTyp6aH6Vlg4mAoxtv6y5ghn-GJV4uDRcwoIaYg5YnJlRz"
+  }
+ ],
+ "traceOfVector0": [
+  [0, "VIC", "9743aac5941489f352a6ef2d6088a5b7"],
+  [0, "K", "86dd54e0960c4e30bf26c635756190bc"],
+  [0, "R", "8696bf75dde00c30263561bc544ec690"],
+  [0, "H", "d462d0d7c9348c80db9339286222be48"],
+  [0, "P", "67732dc31c2e347d58f8c048f7692815"],
+  [0, "O", "67732d2e58482815f7f834c31c7dc069"],
+  [0, "V", "b37873584e46baa7a7259e07a51b7436"],
+  [1, "VIC", "a2c774ae90247206f3395add5930ec34"],
+  [1, "H", "a5993af2948c147686d1034b97824874"],
+  [1, "O", "a5993a8c864b487497d114f294760382"],
+  [1, "K", "a55fc3069082340b964e1afffeccd956"],
+  [1, "V", "da0e2c45405bf63c0517f2eeb064c60e"],
+  [1, "P", "b73509e1101c022b0466eb5487ab066f"],
+  [1, "R", "b710048735e11c2b6654ab6f0902eb06"],
+  [2, "VIC", "effefdf86cab094b62137022659fd724"],
+  [2, "P", "5eb5adf3294872a33c64e6d359d55007"],
+  [2, "O", "5eb5adf329645007e64872a33cd559d3"],
+  [2, "V", "d9f669003204399d81c7e61132df2ad9"],
+  [2, "K", "2adba9f9adf671e9e33c2fceadfb462a"],
+  [2, "H", "11579e9da39e56cdc77c2db6ac87e892"],
+  [2, "R", "1156ac579ecdb6879ea3c72de89d7c92"],
+  [3, "VIC", "2c088e68ebd0e84a2562fccf753354f9"],
+  [3, "R", "2ceb25750868d04a62cf33f98ee8fc54"],
+  [3, "P", "1f6b4f253de4ea124bddd0de64b47904"],
+  [3, "H", "1c4532530168c88ed64bd23a108cfd18"],
+  [3, "K", "86f564e5348b4b9200030aa8b308d7a1"],
+  [3, "V", "ef3924c9a35946147de81b086533c477"],
+  [3, "O", "ef3924c9a3e8c4771b5946147d336508"],
+  [4, "VERNAM", "7a85b148cb1fb746a4fc280013fca204"]
+ ]
+}
