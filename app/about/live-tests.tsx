@@ -28,7 +28,7 @@ function Test({ title, about, run }: { title: string; about: string; run: () => 
   return (
     <div className="cut flex flex-col gap-4 p-5 sm:p-6">
       <h3 className="title-md">{title}</h3>
-      <p className="text-ash">{about}</p>
+      <p className="text-soft">{about}</p>
       <div>
         <Button onClick={start} disabled={busy}>
           {busy ? "Running" : result ? "Run again" : "Run test"}
@@ -44,12 +44,12 @@ async function avalanche() {
   const r = await graphLock("avalanche", TEXT, PASSWORD);
   return (
     <>
-      <p className="font-display text-3xl text-copper">{percent(r.average)}</p>
+      <p className="font-display text-3xl text-hot">{percent(r.average)}</p>
       <p className="mt-2 text-sm">
         of output bits changed on average, over {r.trials} single-bit changes. The lowest was{" "}
         {percent(r.min)} and the highest was {percent(r.max)}.
       </p>
-      <p className="mt-2 text-sm text-ash">Near 50% is a sign of good mixing. It is not proof of security.</p>
+      <p className="mt-2 text-sm text-soft">Near 50% is a sign of good mixing. It is not proof of security.</p>
     </>
   );
 }
@@ -60,7 +60,7 @@ async function randomness() {
     <>
       <p className="mb-2 text-sm">{a.token === b.token ? "The outputs match. Something is wrong." : "The two outputs are different."}</p>
       {[a, b].map((r, i) => (
-        <p key={i} className="mt-1 truncate font-mono text-sm text-copper">
+        <p key={i} className="mt-1 truncate font-mono text-sm text-hot">
           {/* The first 6 characters are the fixed format name, so show what follows. */}
           …{r.token.slice(6, 60)}
         </p>

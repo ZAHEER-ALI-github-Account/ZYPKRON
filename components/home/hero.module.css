@@ -1,0 +1,240 @@
+/* Values from design/hero.html, the approved design. Change them there first. */
+.hero {
+  position: relative;
+  min-height: max(100svh, 680px);
+  overflow: hidden;
+  font-size: 17px;
+  line-height: 1.55;
+  background: radial-gradient(60% 75% at 59% 42%, var(--color-hi), var(--color-mid) 48%, var(--color-low) 100%);
+}
+.robot {
+  position: absolute;
+  z-index: 1;
+  left: 58%;
+  bottom: -24%;
+  width: min(120svh, 1150px);
+  max-width: none;
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+}
+.shade {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, #1b1d20e6 0, #1b1d2099 28%, transparent 48%),
+    linear-gradient(0deg, #1b1d20 0, transparent 26%);
+}
+.copy {
+  position: absolute;
+  z-index: 3;
+  left: clamp(20px, 4.5vw, 72px);
+  bottom: 136px;
+  max-width: 570px;
+}
+.title {
+  font: 700 clamp(46px, 5.5vw, 92px) / 0.96 var(--font-display);
+  letter-spacing: -0.02em;
+  margin-bottom: 24px;
+}
+.title span {
+  position: relative;
+  display: inline-block;
+  color: var(--color-hot);
+}
+.title span::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -4px;
+  height: 4px;
+  width: 100%;
+  background: var(--color-hot);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.title:hover span::after,
+.title[data-seen] span::after {
+  transform: scaleX(1);
+}
+.copy p {
+  color: var(--color-soft);
+  max-width: 36ch;
+  margin-bottom: 30px;
+}
+.row {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.path {
+  position: absolute;
+  z-index: 3;
+  right: clamp(20px, 4.5vw, 72px);
+  top: 17%;
+  width: 246px;
+  padding: 22px 22px 14px;
+  background: #1b1d20e0;
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+}
+.path label {
+  display: block;
+  font-size: 14px;
+  color: var(--color-soft);
+  margin-bottom: 8px;
+}
+.path input {
+  width: 100%;
+  background: #1b1d20a6;
+  border: 1px solid var(--color-line);
+  color: var(--color-paper);
+  font: 400 15px var(--font-mono);
+  padding: 12px;
+}
+.path input:focus {
+  border-color: var(--color-hot);
+  outline: 0;
+}
+.path ol {
+  margin-top: 20px;
+  min-height: 300px;
+}
+.path li {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  height: 50px;
+  position: relative;
+  color: #aab0b6;
+  transition: color 0.3s;
+  font-weight: 500;
+}
+.path li b {
+  font: 600 16px/32px var(--font-display);
+  width: 32px;
+  text-align: center;
+  background: var(--color-low);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  transition: 0.3s;
+}
+.path li + li::before {
+  content: "";
+  position: absolute;
+  left: 15px;
+  top: -9px;
+  height: 18px;
+  width: 2px;
+  background: var(--color-line);
+}
+.path li[data-on] {
+  color: var(--color-paper);
+}
+.path li[data-on] b {
+  background: var(--color-hot);
+  color: var(--color-ink);
+}
+.facts {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  gap: clamp(24px, 5vw, 80px);
+  padding: 22px clamp(20px, 4.5vw, 72px) 26px;
+  border-top: 1px solid #ffffff24;
+  font-size: 15px;
+  color: var(--color-soft);
+}
+.facts b {
+  font: 700 26px/1 var(--font-display);
+  color: var(--color-paper);
+  margin-right: 9px;
+}
+.link {
+  margin-left: auto;
+  color: var(--color-soft);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.link:hover {
+  color: var(--color-paper);
+}
+.skip {
+  position: absolute;
+  z-index: 4;
+  right: clamp(20px, 4.5vw, 72px);
+  bottom: 26px;
+  font-size: 15px;
+}
+
+/* On a slow connection the text comes first and stays. If the robot is quick, its opening plays first. */
+.ui {
+  animation: appear 0.8s 1.2s both;
+}
+.hero[data-phase="intro"] .ui {
+  animation: none;
+  opacity: 0;
+  visibility: hidden;
+}
+.hero[data-phase="ready"] .ui {
+  animation: none;
+  opacity: 1;
+  transition: opacity 0.8s;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .hero {
+    display: flex;
+    flex-direction: column;
+    padding-top: 88px;
+  }
+  .robot {
+    position: relative;
+    left: 50%;
+    bottom: auto;
+    width: min(150vw, 720px);
+    margin: -14px 0 -44vw;
+    flex: none;
+  }
+  .shade {
+    background: linear-gradient(0deg, #1b1d20 0, #1b1d20 50%, transparent 68%);
+  }
+  .copy,
+  .path,
+  .facts {
+    position: relative;
+    inset: auto;
+    width: auto;
+    max-width: none;
+    padding-inline: 20px;
+  }
+  .path {
+    margin: 40px 20px;
+    padding: 22px 20px 12px;
+  }
+  .path ol {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: 150px;
+  }
+  .path li + li::before {
+    display: none;
+  }
+  .facts {
+    flex-wrap: wrap;
+    gap: 14px 28px;
+  }
+  .skip {
+    bottom: auto;
+    top: calc(100svh - 60px);
+  }
+}

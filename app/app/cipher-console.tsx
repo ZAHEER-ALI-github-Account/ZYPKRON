@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { RobotSide } from "@/components/robot/robot-side";
 import { playSequence, stopSequence, useStage } from "@/components/three/stage-store";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -26,7 +27,7 @@ const MODES = [
   { value: "decrypt", label: "Decrypt" },
 ] as const;
 
-const BARS = ["bg-alarm", "bg-ember", "bg-copper", "bg-bone"];
+const BARS = ["bg-alarm", "bg-hot", "bg-hot", "bg-paper"];
 
 function StrengthHint({ password }: { password: string }) {
   if (!password) return <>At least 8 characters. There is no way to recover a lost password.</>;
@@ -35,7 +36,7 @@ function StrengthHint({ password }: { password: string }) {
     <span className="flex items-center gap-3">
       <span aria-hidden="true" className="flex gap-1">
         {BARS.map((_, i) => (
-          <span key={i} className={`h-1 w-5 ${i <= level ? BARS[level] : "bg-steel"}`} />
+          <span key={i} className={`h-1 w-5 ${i <= level ? BARS[level] : "bg-edge"}`} />
         ))}
       </span>
       {hint}
@@ -139,11 +140,11 @@ export function CipherConsole() {
   }
 
   return (
-    <div className="mx-auto max-w-[1520px] px-4 pt-8 pb-20 sm:px-8 lg:pt-12">
-      <div className="stage-space" />
+    <div className="mx-auto max-w-[1520px] px-4 pt-24 pb-20 sm:px-8 lg:pt-32">
+      <RobotSide />
       <div className="lg:w-[52%] lg:max-w-2xl">
         <h1 className="title-xl">{encrypting ? "Encrypt a message" : "Open a message"}</h1>
-        <p className="mt-3 mb-7 max-w-lg text-ash">
+        <p className="mt-3 mb-7 max-w-lg text-soft">
           {encrypting
             ? "The other person needs the encrypted text and the same password to read it."
             : "Paste the encrypted text and enter the password that locked it."}
@@ -250,9 +251,9 @@ export function CipherConsole() {
               dir="auto"
               // Long results scroll, so the box must be reachable by keyboard.
               tabIndex={0}
-              className={`block max-h-72 overflow-y-auto border border-steel bg-void p-4 whitespace-pre-wrap ${outcome.mode === "encrypt" ? "font-mono text-sm break-all text-copper" : "wrap-anywhere"}`}
+              className={`block max-h-72 overflow-y-auto border border-edge bg-low p-4 whitespace-pre-wrap ${outcome.mode === "encrypt" ? "font-mono text-sm break-all text-hot" : "wrap-anywhere"}`}
             >
-              {outcome.output || <span className="text-ash">This message is empty.</span>}
+              {outcome.output || <span className="text-soft">This message is empty.</span>}
             </output>
             <div className="flex flex-wrap gap-3">
               <CopyButton text={outcome.output} />
@@ -262,9 +263,9 @@ export function CipherConsole() {
               )}
             </div>
             <div>
-              <h3 className="mb-2 text-sm font-semibold">Paths chosen by this password and salt</h3>
+              <h3 className="mb-2 text-sm font-medium">Paths chosen by this password and salt</h3>
               <Paths paths={outcome.paths} />
-              <p className="mt-2 text-sm text-ash">
+              <p className="mt-2 text-sm text-soft">
                 {outcome.mode === "encrypt"
                   ? "Encrypt again and the paths change, because every message gets a new salt."
                   : "Decryption follows the same paths backwards, from round 4 to round 1."}

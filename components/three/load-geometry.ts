@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { LabGeometry } from "./lab-geometry";
-import type { RobotGeometry } from "./robot-geometry";
+import type { CoreGeometry } from "./core-geometry";
 
 const unpack = (value: unknown): unknown => {
   if (Array.isArray(value)) return value.map(unpack);
@@ -18,7 +18,7 @@ const unpack = (value: unknown): unknown => {
   return value;
 };
 
-function build<T>(what: "robot" | "lab"): Promise<T> {
+function build<T>(what: "core" | "lab"): Promise<T> {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL("./geometry.worker.ts", import.meta.url), { type: "module" });
     worker.onmessage = ({ data }) => {
@@ -33,8 +33,8 @@ function build<T>(what: "robot" | "lab"): Promise<T> {
   });
 }
 
-let robot: Promise<RobotGeometry> | undefined;
+let core: Promise<CoreGeometry> | undefined;
 let lab: Promise<LabGeometry> | undefined;
 
-export const loadRobot = () => (robot ??= build<RobotGeometry>("robot"));
+export const loadCore = () => (core ??= build<CoreGeometry>("core"));
 export const loadLab = () => (lab ??= build<LabGeometry>("lab"));

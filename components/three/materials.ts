@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { MaterialName } from "./robot-geometry";
+import type { MaterialName } from "./core-geometry";
 
 /** Fine surface grain, so that metal does not look like plastic. `stretch` turns it into brushing. */
 function grain(stretch: number, low: number, high: number) {

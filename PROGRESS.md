@@ -15,13 +15,20 @@ Spec: `build.md`. Resume from the first unchecked phase.
 - TypeScript stays on 5.x because the ESLint tooling needs `< 6.1`.
 - Browser tests use the installed Google Chrome (`channel: "chrome"`), so no Playwright browser download is needed.
 - `npm run gate` runs lint, build, unit and browser tests in parallel.
-- Robot geometry is generated in code (`components/three/robot-geometry.ts`) inside a worker. Studio shots: `npx next dev -p 3128`, then `bash scripts/shoot.sh out.png`. Page shots: `node scripts/stage-shots.mjs`. Frame rate: `node scripts/fps.mjs` (production server on 3127).
-- After robot changes, re-render the no-WebGL picture with `scripts/render-still.mjs` and save it as `public/zpk-12.webp`.
+- Core and lab geometry is generated in code (`components/three/core-geometry.ts`, `lab-geometry.ts`) inside a worker. Frame rate: `node scripts/fps.mjs` (production server on 3127).
+
+## Redesign (REDESIGN.md, replaces the robot and visual design of build.md)
+- [x] Step 1: theme, fonts, header, robot picture, hero. Waiting for the user's approval.
+- [ ] Step 2: the full Home page, with the chest opening on scroll (REDESIGN.md 1.1). Then stop and show it.
+- [ ] Step 3: the other four pages, animations with the chest core, then Phase 7 quality work, new social image and README pictures.
+- [ ] Step 4: ask before GitHub and Vercel.
+- The old robot body is gone. The chest core (`core.tsx`, `core-geometry.ts`) is kept but not shown anywhere until step 2.
+- The hero path comes from `lib/graphlock` with the public demo salt, so it matches the Graph page and differs from `design/hero.html`.
+- Compare with the design: dev server on 3128, then `node scripts/hero-shots.mjs site http://localhost:3128/`. Other pages: `node scripts/page-shots.mjs`.
 
 ## Phase 6 notes
 - `lib/sequence.ts` holds the animation timing. It reads the real trace, and the robot and the tests both use it.
 - `playSequence` in `components/three/stage-store.ts` starts an animation. It does nothing with instant mode, reduced motion or no 3D.
-- `public/models/robot.glb` is optional and checked in `next.config.ts` at build time (`components/three/shell-model.ts`).
 - Pictures: `node scripts/sequence-shots.mjs 1440 app` (or `graph`, `lab`, `about`; `360` for phone), with the dev server on 3128.
 
 ## Phase 7 notes

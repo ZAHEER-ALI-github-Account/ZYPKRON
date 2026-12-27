@@ -107,13 +107,9 @@ npm run gate        # lint, unit tests, build and browser tests together, needs 
 
 The site is static and needs no environment variables. In Vercel, choose **Add New Project**, import the repository, keep the Next.js defaults and deploy. Security headers come from `next.config.ts`.
 
-## Optional robot model
+## Robot
 
-ZPK-12 is built in code. To use your own outer shell, add `public/models/robot.glb` and build again. The coded core, eye and animations stay.
-
-- Name the objects with any of these names. Missing ones keep the coded part: `helmet`, `visor`, `jaw`, `neck`, `collar`, `torso`, `back`, `doorLeft`, `doorRight`, `shoulderLeft`, `shoulderRight`, `armLeft`, `armRight`.
-- Y is up, the robot faces +Z, the head centre is near `(0, -0.1, 0)` and the core is at `(0, -1.5, 0.2)`.
-- Do not use Draco or Meshopt compression.
+The ZPK-12 robot concept image was created by the team with AI. The website lights and moves the prepared picture layers in `public/robot/`. The core inside the chest is real 3D, built in code.
 - **Licence:** only add a model that you made or whose licence allows this use, and credit its author here.
 
 ## Built with

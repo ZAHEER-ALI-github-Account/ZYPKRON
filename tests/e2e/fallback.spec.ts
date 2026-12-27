@@ -15,19 +15,19 @@ test("shows a still robot and keeps working without WebGL", async ({ page }) => 
     } as typeof original;
   });
   await page.goto("/app");
-  const still = page.locator(".stage img");
+  const still = page.locator("img[data-robot=still]");
   await expect(still).toBeVisible();
   expect(await still.evaluate((img: HTMLImageElement) => img.decode().then(() => img.naturalWidth))).toBeGreaterThan(1000);
-  await expect(page.locator(".stage canvas")).toHaveCount(0);
+  await expect(page.locator("canvas[data-robot]")).toHaveCount(0);
   await encryptWorks(page);
 });
 
 test("switches to the still robot if the 3D view crashes", async ({ page }) => {
   await page.goto("/app");
-  await expect(page.locator(".stage[data-ready] canvas")).toBeVisible({ timeout: 40_000 });
+  await expect(page.locator("canvas[data-robot][data-ready]")).toBeVisible({ timeout: 40_000 });
   await page
-    .locator(".stage canvas")
-    .evaluate((c: HTMLCanvasElement) => c.getContext("webgl2")!.getExtension("WEBGL_lose_context")!.loseContext());
-  await expect(page.locator(".stage img")).toBeVisible();
+    .locator("canvas[data-robot]")
+    .evaluate((c: HTMLCanvasElement) => c.getContext("webgl")!.getExtension("WEBGL_lose_context")!.loseContext());
+  await expect(page.locator("img[data-robot=still]")).toBeVisible();
   await encryptWorks(page);
 });

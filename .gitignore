@@ -49,3 +49,6 @@ Theme/
 /playwright-report/
 /screenshots/
 __pycache__/
+
+# redesign package, already extracted
+/ZYPKRON-redesign.zip

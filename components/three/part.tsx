@@ -1,6 +1,6 @@
 import type { Material } from "three";
 import type { Materials } from "./materials";
-import type { PartGeometry } from "./robot-geometry";
+import type { PartGeometry } from "./core-geometry";
 
 const UNLIT = new Set(["glow", "glass"]);
 

@@ -3,21 +3,10 @@
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { Component, Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useMedia } from "@/components/ui/use-media";
 import { live, useStage } from "./stage-store";
 
 const Scene = dynamic(() => import("./scene"), { ssr: false });
-
-function useMedia(query: string) {
-  return useSyncExternalStore(
-    (notify) => {
-      const m = matchMedia(query);
-      m.addEventListener("change", notify);
-      return () => m.removeEventListener("change", notify);
-    },
-    () => matchMedia(query).matches,
-    () => false,
-  );
-}
 
 const subscribeVisibility = (notify: () => void) => {
   document.addEventListener("visibilitychange", notify);
@@ -56,10 +45,12 @@ export function Stage() {
   const reduced = useMedia("(prefers-reduced-motion: reduce)");
   const phone = useMedia("(max-width: 767px), (pointer: coarse)");
   const visible = useSyncExternalStore(subscribeVisibility, () => !document.hidden, () => true);
-  const pinned = useStage((s) => s.pinned || s.playing !== null);
+  const pinned = useStage((s) => s.pinned);
+  const here = pathname === "/visualize" || pathname === "/lab";
 
-  // Text and forms come first: 3D starts once the page is idle.
+  // Text and forms come first: 3D starts once the page is idle, and only where it is used.
   useEffect(() => {
+    if (!here) return;
     const begin = () => {
       if (hasWebGL()) setStart(true);
       else useStage.setState({ failed: true });
@@ -70,7 +61,7 @@ export function Stage() {
     }
     const id = setTimeout(begin, 300);
     return () => clearTimeout(id);
-  }, []);
+  }, [here]);
 
   useEffect(() => {
     const move = (e: PointerEvent) => {
@@ -94,19 +85,14 @@ export function Stage() {
   }, []);
 
   return (
-    <div ref={box} className="stage" data-page={pathname} data-pinned={pinned || undefined} data-ready={ready || failed || undefined}>
-      {failed ? (
-        // eslint-disable-next-line @next/next/no-img-element -- a plain file works without JavaScript image handling
-        <img src="/zpk-12.webp" alt="" className="stage-still" />
-      ) : (
-        start && (
+    <div ref={box} className="stage" data-page={pathname} data-away={!here || undefined} data-pinned={pinned || undefined} data-ready={ready || failed || undefined}>
+      {!failed && start && (
           <Guard>
             <Suspense>
-              <Scene active={visible && onScreen} reduced={reduced} phone={phone} />
+              <Scene active={visible && onScreen && here} reduced={reduced} phone={phone} />
             </Suspense>
           </Guard>
-        )
-      )}
+        )}
     </div>
   );
 }

@@ -18,7 +18,7 @@ export function StudioLight({ shadows, fine }: { shadows: boolean; fine: boolean
     const scene = sceneOf(pathname);
     const [x, y, z] = PLACE[scene];
     const k = 1 - Math.exp(-6 * Math.min(delta, 0.05));
-    rig.current.position.lerp(new THREE.Vector3(x, y + (scene === "robot" ? 0 : 0.4), z), k);
+    rig.current.position.lerp(new THREE.Vector3(x, y + 0.4, z), k);
   });
   return (
     <>

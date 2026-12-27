@@ -5,8 +5,7 @@ const PASSWORD = "sequence-test-password";
 async function openApp(page: Page) {
   await page.goto("/app");
   // The animation needs the robot. Encryption itself does not.
-  await page.locator(".stage canvas").waitFor({ timeout: 30_000 });
-  await page.locator(".stage[data-ready]").waitFor({ timeout: 30_000 });
+  await page.locator("canvas[data-robot][data-ready]").waitFor({ timeout: 30_000 });
   await page.getByLabel("Message", { exact: true }).fill("Follow the real path");
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
 }

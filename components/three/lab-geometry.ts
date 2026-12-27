@@ -1,7 +1,7 @@
 /** Twelve small machines for the Cipher Lab. Every one shares a case and has its own mechanism inside. */
 import * as THREE from "three";
 import { Assembly, cable, flat, lathe, lettering, plate, ring, strip, type Point } from "./geometry";
-import type { MaterialName, PartGeometry } from "./robot-geometry";
+import type { MaterialName, PartGeometry } from "./core-geometry";
 
 const facing = new THREE.Matrix4().makeRotationX(Math.PI / 2);
 const box = (w: number, h: number, d: number, bevel = 0.008) =>

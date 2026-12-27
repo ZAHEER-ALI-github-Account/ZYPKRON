@@ -31,13 +31,13 @@ export function SequenceBar() {
   if (!playing) return null;
   // Outside the page content, so the 3D view never covers it.
   return createPortal(
-    <div className="fixed inset-x-4 top-[calc(var(--stage-height)-0.75rem)] z-30 flex items-center justify-between gap-4 border border-steel bg-graphite p-3 pl-4 lg:top-auto lg:right-8 lg:bottom-4 lg:left-auto lg:w-[26rem]">
+    <div className="fixed inset-x-4 top-[calc(var(--stage-height)-0.75rem)] z-30 flex items-center justify-between gap-4 border border-edge bg-mid p-3 pl-4 lg:top-auto lg:right-8 lg:bottom-4 lg:left-auto lg:w-[26rem]">
       {/* Changes many times a second, so screen readers get the result announcement instead. */}
       <span ref={label} data-testid="animation-step" aria-hidden="true" className="tech min-w-0" />
       <Button onClick={stopSequence} className="shrink-0">
         Skip animation
       </Button>
-      <span ref={progress} aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 bg-copper" />
+      <span ref={progress} aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 bg-hot" />
     </div>,
     document.body,
   );

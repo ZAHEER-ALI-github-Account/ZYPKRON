@@ -1,6 +1,6 @@
 "use client";
 
-import { ContactShadows, PerformanceMonitor } from "@react-three/drei";
+import { PerformanceMonitor } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Bloom, EffectComposer, ToneMapping } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
@@ -8,17 +8,14 @@ import { usePathname } from "next/navigation";
 import { Suspense, use, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { CameraRig } from "./camera-rig";
-import { Glyphs } from "./glyphs";
 import { GraphScene } from "./graph-scene";
 import { LabScene } from "./lab-scene";
-import { loadRobot } from "./load-geometry";
-import { Robot } from "./robot";
+import { loadCore } from "./load-geometry";
 import { sceneOf } from "./scenes";
-import { loadShell } from "./shell-model";
 import { live, studio, useStage } from "./stage-store";
 import { StudioLight } from "./studio-light";
 
-/** Tells the page that the robot is on screen, and saves half of the shadow work on weaker graphics chips. */
+/** Tells the page that the 3D scene is on screen, and saves half of the shadow work on weaker graphics chips. */
 function FrameKeeper({ halfShadows }: { halfShadows: boolean }) {
   const frames = useRef(0);
   useFrame(({ gl }) => {
@@ -39,12 +36,11 @@ function hasStrongGraphics(gl: THREE.WebGLRenderer) {
 
 /** Quality drops in this order: effects, then shadows, then resolution. */
 export default function Scene({ active, reduced, phone }: { active: boolean; reduced: boolean; phone: boolean }) {
-  const geometry = use(loadRobot());
-  const shell = use(loadShell());
+  const geometry = use(loadCore());
   const scene = sceneOf(usePathname());
   // A scene is built on the first visit and then kept.
   const [visited, setVisited] = useState({ graph: false, lab: false });
-  if (scene !== "robot" && !visited[scene]) setVisited({ ...visited, [scene]: true });
+  if (!visited[scene]) setVisited({ ...visited, [scene]: true });
   const [quality, setQuality] = useState(2);
   const ready = useStage((s) => s.ready);
   const maxDpr = phone ? 1.25 : 1.75;
@@ -89,11 +85,8 @@ export default function Scene({ active, reduced, phone }: { active: boolean; red
       )}
       <CameraRig reduced={reduced} />
       <StudioLight shadows={quality > 1} fine={quality > 2} />
-      <Robot geometry={geometry} shell={shell} reduced={reduced} />
-      <Glyphs />
       {visited.graph && <GraphScene geometry={geometry} reduced={reduced} />}
       <Suspense>{visited.lab && <LabScene reduced={reduced} />}</Suspense>
-      <ContactShadows position={[0, -2.86, 0]} scale={6} blur={2.6} opacity={0.8} far={2.4} resolution={512} frames={1} />
       {quality > 2 && (
         <EffectComposer multisampling={4}>
           <Bloom mipmapBlur luminanceThreshold={0.9} luminanceSmoothing={0.2} intensity={0.6} radius={0.6} />

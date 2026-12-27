@@ -11,6 +11,8 @@ interface StageStore {
   /** WebGL is missing or crashed. */
   failed: boolean;
   robot: RobotState;
+  /** The robot is drawn and can show an animation. */
+  robotReady: boolean;
   /** The running animation. */
   playing: Sequence | null;
   /** The user prefers results without the robot animation. */
@@ -26,6 +28,7 @@ export const useStage = create<StageStore>(() => ({
   ready: false,
   failed: false,
   robot: "idle",
+  robotReady: false,
   playing: null,
   instant: false,
   pinned: false,
@@ -41,10 +44,6 @@ export interface GraphView {
 
 /** Values that change every frame. They are read in the render loop, so they do not cause React renders. */
 export const live = {
-  /** Home scroll chapter, 0 to 4. */
-  chapter: 0,
-  /** How it works: -1 is the opening view, then 0 to 5 for the six parts. */
-  part: -1,
   pointer: { x: 0, y: 0 },
   /** The animation that is running, and when it began. `letters` is in memory only until it ends. */
   sequence: null as { data: Sequence; from: number; letters: string[] } | null,
@@ -70,8 +69,8 @@ export function stopSequence() {
 /** Starts an animation unless 3D is off, instant mode is on or the user prefers reduced motion. */
 export function playSequence(data: Sequence, text = ""): boolean {
   stopSequence();
-  const { ready, failed, instant } = useStage.getState();
-  if (!ready || failed || instant || matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+  const { robotReady, instant } = useStage.getState();
+  if (!robotReady || instant || matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
   const letters = Array.from(new Intl.Segmenter().segment(text.slice(0, 400)), (s) => s.segment).filter((c) => c.trim());
   live.sequence = { data, from: performance.now(), letters: letters.slice(0, 48) };
   useStage.setState({ playing: data });

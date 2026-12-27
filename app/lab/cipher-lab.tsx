@@ -22,27 +22,27 @@ export function CipherLab() {
   }
 
   return (
-    <div className="mx-auto max-w-[1520px] px-4 pt-8 pb-20 sm:px-8 lg:pt-12">
+    <div className="mx-auto max-w-[1520px] px-4 pt-24 pb-20 sm:px-8 lg:pt-32">
       {/* Clicks here choose a 3D module. The list below does the same for the keyboard. */}
       <div aria-hidden="true" data-lab-view className="stage-space cursor-pointer" />
       <div aria-hidden="true" data-lab-view className="fixed inset-y-16 left-0 hidden w-[40%] cursor-pointer lg:block" />
       <div className="lg:ml-auto lg:w-[56%]">
       <h1 className="title-xl">Twelve ciphers, one bench</h1>
-      <p className="mt-3 mb-8 max-w-xl text-ash">
+      <p className="mt-3 mb-8 max-w-xl text-soft">
         Each one works on its own here. They are for learning only. None of them is safe for real
         secrets by itself.
       </p>
       <div className="grid gap-10">
         <div>
           <TextInput label="Search ciphers" type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
-          <ul className="mt-4 grid border-t border-steel sm:grid-cols-2 xl:grid-cols-3">
+          <ul className="mt-4 grid border-t border-edge sm:grid-cols-2 xl:grid-cols-3">
             {matches.map((c) => (
               <li key={c.id}>
                 <button
                   type="button"
                   aria-pressed={c.id === selected}
                   onClick={() => choose(c.id)}
-                  className="flex h-full min-h-11 w-full cursor-pointer items-baseline gap-4 border-b border-l-2 border-b-steel border-l-transparent bg-void py-2.5 pl-3 text-left text-ash transition-colors hover:text-bone aria-pressed:border-l-copper aria-pressed:bg-graphite aria-pressed:text-bone"
+                  className="flex h-full min-h-11 w-full cursor-pointer items-baseline gap-4 border-b border-l-2 border-b-edge border-l-transparent bg-low py-2.5 pl-3 text-left text-soft transition-colors hover:text-paper aria-pressed:border-l-hot aria-pressed:bg-mid aria-pressed:text-paper"
                 >
                   <span className="tech w-5 shrink-0">{String(c.number).padStart(2, "0")}</span>
                   {c.name}
@@ -50,7 +50,7 @@ export function CipherLab() {
               </li>
             ))}
           </ul>
-          <p role="status" className="mt-3 text-sm text-ash">
+          <p role="status" className="mt-3 text-sm text-soft">
             {matches.length === 0 ? "No cipher matches this search." : q && `${matches.length} found`}
           </p>
         </div>

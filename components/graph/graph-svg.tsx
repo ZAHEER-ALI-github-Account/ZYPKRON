@@ -28,14 +28,14 @@ export function GraphSvg({
   return (
     <svg viewBox="-235 -205 470 420" role="img" aria-label={title} className="h-auto w-full">
       {EDGES.filter(([a, b]) => isAllowed(a, b)).map(([a, b]) => (
-        <line key={a + b} x1={POINT[a][0]} y1={POINT[a][1]} x2={POINT[b][0]} y2={POINT[b][1]} stroke="#3b414b" />
+        <line key={a + b} x1={POINT[a][0]} y1={POINT[a][1]} x2={POINT[b][0]} y2={POINT[b][1]} stroke="#6a7077" />
       ))}
       {FORBIDDEN.map(([a, b]) => {
         const [x, y] = [(POINT[a][0] + POINT[b][0]) / 2, (POINT[a][1] + POINT[b][1]) / 2];
         return (
           <g key={a + b} stroke="#ff6b6b">
             <line x1={POINT[a][0]} y1={POINT[a][1]} x2={POINT[b][0]} y2={POINT[b][1]} strokeDasharray="3 7" />
-            <circle cx={x} cy={y} r="11" fill="#08090b" />
+            <circle cx={x} cy={y} r="11" fill="#1b1d20" />
             <path d={`M${x - 4} ${y - 4}l8 8m0-8l-8 8`} strokeWidth="2" />
           </g>
         );
@@ -49,7 +49,7 @@ export function GraphSvg({
             y1={from[1]}
             x2={to[0]}
             y2={to[1]}
-            stroke={i < reached ? "#ff6a1a" : "#e0a36a"}
+            stroke={i < reached ? "#ff7a1a" : "#ff7a1a"}
             strokeWidth={i < reached ? 4 : 1.5}
             strokeOpacity={i < reached ? 1 : 0.55}
           />
@@ -63,19 +63,19 @@ export function GraphSvg({
           <g key={id} transform={`translate(${x} ${y})`}>
             <path
               d="M-24-32h40l16 16v40l-8 8h-40l-16-16v-40z"
-              fill={on ? "#ff6a1a" : "#15171b"}
-              stroke={on ? "#ff6a1a" : "#e0a36a"}
+              fill={on ? "#ff7a1a" : "#34383d"}
+              stroke={on ? "#ff7a1a" : "#ff7a1a"}
               strokeWidth="1.5"
             />
-            <text textAnchor="middle" y="1" fontSize="22" fontWeight="600" fill={on ? "#08090b" : "#ece8e1"} className="font-mono">
+            <text textAnchor="middle" y="1" fontSize="22" fontWeight="600" fill={on ? "#1b1d20" : "#f2f0ec"} className="font-mono">
               {id}
             </text>
-            <text textAnchor="middle" y="19" fontSize="12.5" fontWeight={on ? 600 : 400} fill={on ? "#08090b" : "#b4b9c0"}>
+            <text textAnchor="middle" y="19" fontSize="12.5" fontWeight={on ? 600 : 400} fill={on ? "#1b1d20" : "#c3c7cc"}>
               {STEP_INFO[id].name}
             </text>
             <g transform="translate(-30 -34)">
-              <circle r="11" fill="#e0a36a" />
-              <text textAnchor="middle" y="4.5" fontSize="13" fontWeight="700" fill="#08090b">
+              <circle r="11" fill="#ff7a1a" />
+              <text textAnchor="middle" y="4.5" fontSize="13" fontWeight="700" fill="#1b1d20">
                 {position}
               </text>
             </g>

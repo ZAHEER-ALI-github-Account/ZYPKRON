@@ -1,5 +1,7 @@
 # ZYPKRON: Build Specification
 
+> **Changed on 2026-12-27:** `REDESIGN.md` replaces sections 5, 6.1, Phase 5 and the robot parts of 6.2 and 6.5 of this file. There is no coded robot body and no `robot.glb`. Everything else here still applies.
+
 You are Claude Code, working inside the project folder that contains this file and a `theme/` folder. Build the complete project described here, test it, and leave it ready for GitHub and Vercel.
 
 - **Website:** ZYPKRON

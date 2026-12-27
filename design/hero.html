@@ -1,0 +1,73 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZYPKRON hero preview</title>
+<style>
+@font-face{font-family:Chakra;font-weight:600;src:url(fonts/chakra-petch-latin-600-normal.woff2)}
+@font-face{font-family:Chakra;font-weight:700;src:url(fonts/chakra-petch-latin-700-normal.woff2)}
+@font-face{font-family:Plex;font-weight:400;src:url(fonts/ibm-plex-sans-latin-400-normal.woff2)}
+@font-face{font-family:Plex;font-weight:500;src:url(fonts/ibm-plex-sans-latin-500-normal.woff2)}
+@font-face{font-family:Mono;src:url(fonts/ibm-plex-mono-latin-400-normal.woff2)}
+:root{--hi:#565b62;--mid:#34383d;--low:#1b1d20;--line:#6a7077;--text:#f2f0ec;--soft:#c3c7cc;--hot:#ff7a1a}
+*{box-sizing:border-box;margin:0}body{background:var(--low);color:var(--text);font:400 17px/1.55 Plex,system-ui,sans-serif;overflow-x:hidden}
+a{color:inherit;text-decoration:none}:focus-visible{outline:2px solid var(--hot);outline-offset:4px}
+.hero{position:relative;min-height:max(100svh,680px);overflow:hidden;background:radial-gradient(60% 75% at 59% 42%,var(--hi),var(--mid) 48%,var(--low) 100%)}
+header{position:relative;z-index:5;display:flex;align-items:center;gap:40px;padding:24px clamp(20px,4.5vw,72px)}
+.logo{font:700 22px/1 Chakra;letter-spacing:.06em;display:flex;gap:12px;align-items:center}.logo svg{width:28px;height:28px}
+nav{display:flex;gap:30px;margin-left:auto;font-size:15px;font-weight:500}
+nav a{position:relative;padding:8px 0;color:var(--soft)}nav a:hover,nav a[aria-current]{color:var(--text)}
+nav a::after,h1 span::after{content:"";position:absolute;left:0;bottom:2px;height:2px;width:100%;background:var(--hot);transform:scaleX(0);transform-origin:left;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+nav a:hover::after,nav a[aria-current]::after{transform:scaleX(1)}
+.btn{font:600 16px/1 Chakra;padding:16px 24px;border:0;background:var(--hot);color:#17181a;cursor:pointer;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px));transition:background .25s}
+.btn:hover{background:#ffa057}.btn.sec{background:#ffffff1c;color:var(--text)}.btn.sec:hover{background:var(--hot);color:#17181a}
+#bot,.still{position:absolute;z-index:1;left:58%;bottom:-24%;width:min(120svh,1150px);aspect-ratio:1;transform:translateX(-50%)}
+.still{opacity:0}.shade{position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(90deg,#1b1d20e6 0,#1b1d2099 28%,transparent 48%),linear-gradient(0deg,#1b1d20 0,transparent 26%)}
+.copy{position:absolute;z-index:3;left:clamp(20px,4.5vw,72px);bottom:136px;max-width:570px}
+h1{font:700 clamp(46px,5.5vw,92px)/.96 Chakra;letter-spacing:-.02em;margin-bottom:24px}h1 span{position:relative;color:var(--hot);display:inline-block}
+h1:hover span::after{transform:scaleX(1)}h1 span::after{bottom:-4px;height:4px}
+.copy p{color:var(--soft);max-width:36ch;margin-bottom:30px}.row{display:flex;gap:14px;flex-wrap:wrap}
+.path{position:absolute;z-index:3;right:clamp(20px,4.5vw,72px);top:17%;width:246px;padding:22px 22px 14px;background:#1b1d20e0;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px))}
+.path label{display:block;font-size:14px;color:var(--soft);margin-bottom:8px}
+.path input{width:100%;background:#1b1d20a6;border:1px solid var(--line);color:var(--text);font:400 15px Mono;padding:12px}.path input:focus{border-color:var(--hot);outline:0}
+ol{list-style:none;padding:0;margin-top:20px}li{display:flex;gap:14px;align-items:center;height:50px;position:relative;color:#aab0b6;transition:color .3s;font-weight:500}
+li b{font:600 16px/32px Chakra;width:32px;text-align:center;background:#1b1d20;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);transition:.3s}
+li+li::before{content:"";position:absolute;left:15px;top:-9px;height:18px;width:2px;background:#6a7077}
+li.on{color:var(--text)}li.on b{background:var(--hot);color:#17181a}
+.facts{position:absolute;z-index:3;left:0;right:0;bottom:0;display:flex;gap:clamp(24px,5vw,80px);padding:22px clamp(20px,4.5vw,72px) 26px;border-top:1px solid #ffffff24;font-size:15px;color:var(--soft)}
+.facts b{font:700 26px/1 Chakra;color:var(--text);margin-right:9px}.skip{margin-left:auto;background:none;border:0;color:var(--soft);font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.ui{opacity:0;transition:opacity .8s}.ready .ui{opacity:1}
+@media(max-width:900px){nav{display:none}header .btn{margin-left:auto;padding:13px 16px;font-size:14px}.hero{display:flex;flex-direction:column}
+#bot,.still{position:relative;left:50%;bottom:auto;width:min(150vw,720px);margin:-14px 0 -44vw;flex:none}.still{position:absolute;top:80px}
+.shade{background:linear-gradient(0deg,#1b1d20 0,#1b1d20 50%,transparent 68%)}.copy,.path,.facts{position:relative;inset:auto;width:auto;max-width:none;padding-inline:20px;left:0;right:0}
+.path{margin:40px 20px;padding:22px 20px 12px}ol{display:grid;grid-template-columns:1fr 1fr}li+li::before{display:none}.facts{flex-wrap:wrap;gap:14px 28px}}
+</style></head><body><section class="hero" id="hero">
+<header><a class="logo" href="#"><svg viewBox="0 0 28 28" fill="none"><path d="M14 1.5 25 7.8v12.4L14 26.5 3 20.2V7.8Z" stroke="#f2f0ec" stroke-width="2"/><path d="M9 9.5h10L9.5 18.5H19" stroke="#ff7a1a" stroke-width="2.6"/></svg>ZYPKRON</a>
+<nav><a href="#" aria-current="page">Home</a><a href="#">Encrypt</a><a href="#">Graph</a><a href="#">Cipher lab</a><a href="#">How it works</a></nav><button class="btn">Encrypt now</button></header>
+<canvas id="bot" role="img" aria-label="ZPK-12, a white armoured robot with glowing orange eyes"></canvas><img class="still" src="../public/robot/robot-1024.webp" alt=""><div class="shade"></div>
+<div class="copy ui"><h1>Your password draws the <span>path.</span></h1><p>GraphLock sends your message through six cipher parts. The order is chosen by your password, and it changes in every round.</p><div class="row"><button class="btn">Encrypt a message</button><button class="btn sec">See the graph</button></div></div>
+<div class="path ui"><label for="pw">Try a sample password</label><input id="pw" value="karachi123" autocomplete="off" spellcheck="false" maxlength="40"><ol id="list" aria-live="polite"></ol></div>
+<div class="facts ui"><span><b>12</b>ciphers</span><span><b>6</b>graph nodes</span><span><b>4</b>rounds</span><span><b>336</b>paths per round</span><button class="skip" id="again">Replay intro</button></div>
+</section><script type="module">
+import {createRobot,opening,TINT} from './robot-hero.js';
+const $=q=>document.querySelector(q),hero=$('#hero'),still=matchMedia('(prefers-reduced-motion:reduce)').matches,small=innerWidth<900;
+const NAME={V:'Vigenere',K:'Keyword',P:'Playfair',H:'Hill',R:'Rail Fence',O:'Route'};
+// Real GraphLock round 0 path. In the project, replace this with lib/graphlock.
+const PATHS=[];(function go(p){if(p.length==6)return PATHS.push(p);for(const c of 'VKPHRO')if(!p.includes(c)&&!['RO','OR','KP','PK'].includes((p.at(-1)||'')+c))go(p+c)})('');
+async function path(pw){const e=new TextEncoder,S=crypto.subtle,k=await S.importKey('raw',e.encode(pw.normalize('NFKC')),'PBKDF2',false,['deriveBits']);
+ const m=await S.deriveBits({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt:Uint8Array.from({length:16},(_,i)=>i)},k,768);
+ const h=await S.importKey('raw',m.slice(0,32),{name:'HMAC',hash:'SHA-256'},false,['sign']),o=await S.sign('HMAC',h,new Uint8Array([...e.encode('path0|'),0,0,0,0]));
+ return PATHS[Number(new DataView(o).getBigUint64(0)%336n)]}
+let run=0,wait;async function show(){const id=++run,v=$('#pw').value;if(!v)return;const p=await path(v);if(id!=run)return;window.PATH=p;
+ $('#list').innerHTML=[...p].map(c=>`<li><b>${c}</b>${NAME[c]}</li>`).join('');
+ for(const li of $('#list').children){if(!still)await new Promise(r=>setTimeout(r,190));if(id!=run)return;li.className='on';hit=1}}
+$('#pw').oninput=()=>{clearTimeout(wait);wait=setTimeout(show,350)};let hit=0;
+let bot;try{bot=await createRobot($('#bot'),window.ASSETS||'../public/robot/',small)}catch(e){console.error(e)}
+if(!bot){$('.still').style.opacity=1;hero.classList.add('ready');show()}else{
+ const s=bot.state;let t0=performance.now(),tx=0,ty=0,done=false,shown=false,vis=true;
+ const start=()=>{t0=performance.now();done=false;hero.classList.remove('ready');shown=false};
+ addEventListener('pointermove',e=>{tx=e.clientX/innerWidth*2-1;ty=1-e.clientY/innerHeight*2});$('#again').onclick=start;
+ new IntersectionObserver(e=>vis=e[0].isIntersecting).observe(hero);
+ const frame=(now,force)=>{const T=force??(now-t0)/1000;s.t=still?0:now/1000;
+  if(!done)done=opening(s,still?9:T);else s.eyes+=(1-s.eyes)*.05;
+  hit*=.93;s.core=done?1+hit*1.4:s.core;s.x+=((still?0:tx)-s.x)*.05;s.y+=((still?0:ty)-s.y)*.05;
+  if((T>3.3||still)&&!shown){shown=true;hero.classList.add('ready');show()}bot.draw()};
+ window.SEEK=(T,o={})=>{window.HOLD=1;Object.assign(s,{x:0,y:0},o);opening(s,T);if(T>3.3){hero.classList.add('ready');if(!shown){shown=true;show()}}bot.draw()};
+ window.READY=1;(function loop(n){if(!window.HOLD&&vis&&!document.hidden)frame(n);requestAnimationFrame(loop)})(performance.now());}
+</script></body></html>

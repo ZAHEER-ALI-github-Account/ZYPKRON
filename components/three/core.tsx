@@ -8,7 +8,7 @@ import type { Moment } from "@/lib/sequence";
 import { Halo } from "./halo";
 import type { Materials } from "./materials";
 import { Part } from "./part";
-import { CORE_CENTRE, RING_RADII, type RobotGeometry } from "./robot-geometry";
+import { RING_RADII, type CoreGeometry } from "./core-geometry";
 import { currentMoment, live, useStage } from "./stage-store";
 
 const { lerp, smoothstep } = THREE.MathUtils;
@@ -54,7 +54,7 @@ function energyAt(m: Moment | null, pose: CorePose, out: THREE.Vector3): boolean
 
 const coreGlow = (pose: CorePose) => pose.open * (1 - pose.shell * 0.6) * 0.26;
 
-export function Core({ geometry, materials, pose: poseRef, reduced }: { geometry: RobotGeometry; materials: Materials; pose: RefObject<CorePose>; reduced: boolean }) {
+export function Core({ geometry, materials, pose: poseRef, reduced }: { geometry: CoreGeometry; materials: Materials; pose: RefObject<CorePose>; reduced: boolean }) {
   const rings = useRef<(THREE.Group | null)[]>([]);
   const nodes = useRef<(THREE.Group | null)[]>([]);
   const petals = useRef<(THREE.Group | null)[]>([]);
@@ -154,7 +154,7 @@ export function Core({ geometry, materials, pose: poseRef, reduced }: { geometry
   });
 
   return (
-    <group position={CORE_CENTRE}>
+    <group>
       {geometry.rings.map((ring, i) => (
         <group key={i} name={`ring${i + 1}`} ref={(el) => void (rings.current[i] = el)}>
           <Part part={ring} materials={materials} glow={lights.rings[i]} />

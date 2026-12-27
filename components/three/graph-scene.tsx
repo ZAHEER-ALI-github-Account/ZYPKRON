@@ -7,7 +7,7 @@ import { FORBIDDEN, isAllowed, NODES, type NodeId } from "@/lib/graphlock/graph"
 import { lettering, plate, polygon, flat } from "./geometry";
 import { createMaterials } from "./materials";
 import { Part } from "./part";
-import type { RobotGeometry } from "./robot-geometry";
+import type { CoreGeometry } from "./core-geometry";
 import { PLACE } from "./scenes";
 import { live } from "./stage-store";
 import { useSceneRoot } from "./use-scene-root";
@@ -42,7 +42,7 @@ function between(a: THREE.Vector3, b: THREE.Vector3, radius: number, from = 0, t
 /** Working values, kept to avoid new objects every frame. */
 const work = { v: new THREE.Vector3(), m: new THREE.Matrix4(), c: new THREE.Color(), q: new THREE.Quaternion(), s: new THREE.Vector3() };
 
-export function GraphScene({ geometry, reduced }: { geometry: RobotGeometry; reduced: boolean }) {
+export function GraphScene({ geometry, reduced }: { geometry: CoreGeometry; reduced: boolean }) {
   const { root, active } = useSceneRoot("graph");
   const [materials] = useState(() => createMaterials());
   const nodes = useRef<(THREE.Group | null)[]>([]);

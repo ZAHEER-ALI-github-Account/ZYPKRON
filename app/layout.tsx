@@ -1,14 +1,31 @@
 import type { Metadata, Viewport } from "next";
-import { Hanken_Grotesk, JetBrains_Mono, Michroma } from "next/font/google";
-import { ScrollDirector } from "@/components/three/scroll-director";
+import localFont from "next/font/local";
 import { Stage } from "@/components/three/stage";
 import { Footer } from "@/components/ui/footer";
 import { Navigation } from "@/components/ui/navigation";
+import { SiteMotion } from "@/components/ui/site-motion";
 import "./globals.css";
 
-const display = Michroma({ variable: "--font-michroma", weight: "400", subsets: ["latin"] });
-const sans = Hanken_Grotesk({ variable: "--font-hanken", subsets: ["latin"] });
-const mono = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"] });
+const display = localFont({
+  variable: "--font-chakra",
+  src: [
+    { path: "./fonts/chakra-petch-latin-600-normal.woff2", weight: "600" },
+    { path: "./fonts/chakra-petch-latin-700-normal.woff2", weight: "700" },
+  ],
+});
+const sans = localFont({
+  variable: "--font-plex",
+  src: [
+    { path: "./fonts/ibm-plex-sans-latin-400-normal.woff2", weight: "400" },
+    { path: "./fonts/ibm-plex-sans-latin-500-normal.woff2", weight: "500" },
+  ],
+});
+const mono = localFont({
+  variable: "--font-plex-mono",
+  src: "./fonts/ibm-plex-mono-latin-400-normal.woff2",
+  weight: "400",
+  preload: false,
+});
 
 export const metadata: Metadata = {
   title: { default: "ZYPKRON: encrypt text with GraphLock", template: "%s | ZYPKRON" },
@@ -24,7 +41,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-export const viewport: Viewport = { themeColor: "#08090B" };
+export const viewport: Viewport = { themeColor: "#1b1d20" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -32,14 +49,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="flex min-h-dvh flex-col antialiased">
         <a
           href="#main"
-          className="sr-only z-50 bg-copper px-4 py-3 font-semibold text-void focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+          className="sr-only z-50 bg-hot px-4 py-3 font-medium text-ink focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
         >
           Skip to content
         </a>
+        <SiteMotion />
         <Navigation />
         <Stage />
-        <ScrollDirector />
-        <main id="main" tabIndex={-1} className="relative z-10 w-full flex-1 pt-16 outline-none">
+        <main id="main" tabIndex={-1} className="relative z-10 w-full flex-1 outline-none">
           {children}
         </main>
         <Footer />

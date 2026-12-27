@@ -62,13 +62,13 @@ export function GraphExplorer() {
   }
 
   return (
-    <div className="mx-auto max-w-[1520px] px-4 pt-8 pb-20 sm:px-8 lg:pt-12">
+    <div className="mx-auto max-w-[1520px] px-4 pt-24 pb-20 sm:px-8 lg:pt-32">
       <div className="stage-space" />
       <div className="lg:ml-auto lg:w-[56%]">
         <h1 className="title-xl">See the path a password draws</h1>
-        <p className="mt-3 mb-7 max-w-xl text-ash">
+        <p className="mt-3 mb-7 max-w-xl text-soft">
           This page uses one fixed demo salt so that results can be compared.{" "}
-          <strong className="font-semibold text-bone">Do not enter a real password here.</strong>
+          <strong className="font-medium text-paper">Do not enter a real password here.</strong>
         </p>
         <form onSubmit={run} className="space-y-5">
           <Segmented
@@ -181,7 +181,7 @@ function Player({ trace }: { trace: Trace }) {
           title={`Round ${shownRound + 1} path: ${trace.paths[shownRound].join(", ")}`}
         />
       ) : (
-        <p className="font-mono text-copper">
+        <p className="font-mono text-hot">
           Round {shownRound + 1} path: {trace.paths[shownRound].join(" → ")}
         </p>
       )}
@@ -221,9 +221,9 @@ function Player({ trace }: { trace: Trace }) {
           </p>
           <div>
             <h2 className="title-md">
-              {info.name} <span className="text-copper">from {info.source}</span>
+              {info.name} <span className="text-hot">from {info.source}</span>
             </h2>
-            <p className="mt-1 text-ash">{info.does}</p>
+            <p className="mt-1 text-soft">{info.does}</p>
           </div>
           <HexBytes label={bytes.length === 32 ? "Before (first 32 bytes, hex)" : "Before (hex)"} bytes={before} />
           <HexBytes label="After, with changed bytes marked" bytes={bytes} compare={before} />
@@ -242,20 +242,20 @@ function Compare({ traces, names }: { traces: Trace[]; names: string[] }) {
       <div className="mb-6 max-w-xs">
         <Segmented showLegend legend="Round" options={ROUND_OPTIONS} value={round} onChange={setRound} />
       </div>
-      <p className="mb-6 text-sm text-ash">
+      <p className="mb-6 text-sm text-soft">
         In the 3D graph, the copper path belongs to the first password and the white path to the second.
       </p>
       <div className="grid gap-10 md:grid-cols-2">
         {traces.map((trace, i) => (
           <div key={i} className="min-w-0 space-y-4">
-            <h2 className="font-mono text-copper wrap-anywhere">{names[i]}</h2>
+            <h2 className="font-mono text-hot wrap-anywhere">{names[i]}</h2>
             <GraphSvg path={trace.paths[round]} title={`Path for ${names[i]}: ${trace.paths[round].join(", ")}`} />
             <Paths paths={trace.paths} />
             <HexBytes label="Result bytes (hex)" bytes={trace.steps[trace.steps.length - 1].bytes} />
           </div>
         ))}
       </div>
-      <p className="mt-6 text-ash">
+      <p className="mt-6 text-soft">
         {same === 0
           ? "All four rounds use a different path."
           : `${same} of 4 rounds happen to use the same path. The subkeys inside each node are still different unless the passwords match.`}

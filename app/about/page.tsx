@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RobotSide } from "@/components/robot/robot-side";
 import { LiveTests } from "./live-tests";
 
 export const metadata: Metadata = {
@@ -75,40 +76,40 @@ const TEAM = [
   ["K", "Karan"],
 ];
 
-const link = "text-copper underline decoration-copper/40 underline-offset-4 hover:decoration-copper";
+const link = "text-hot underline decoration-hot/40 underline-offset-4 hover:decoration-hot";
 
 export default function AboutPage() {
   return (
-    <div className="mx-auto max-w-[1520px] px-4 pt-8 sm:px-8 lg:pt-12">
-      <div className="stage-space" />
-      <div data-exploded className="lg:w-[46%] lg:max-w-xl">
+    <div className="mx-auto max-w-[1520px] px-4 pt-24 sm:px-8 lg:pt-32">
+      <RobotSide />
+      <div className="lg:w-[46%] lg:max-w-xl">
         <h1 className="title-xl">How a message gets locked</h1>
-        <p className="mt-4 text-lg text-ash">
-          Scroll to take ZPK-12 apart. Each part stands for one step of the encryption.
+        <p className="mt-4 text-lg text-soft">
+          Each part of ZPK-12 stands for one step of the encryption.
         </p>
         <ol>
           {STEPS.map((s, i) => (
-            <li key={s.part} data-part={i} className="flex min-h-[60svh] flex-col justify-center py-10 lg:min-h-[85svh]">
+            <li key={s.part} className="flex flex-col justify-center py-10 lg:min-h-[60svh]">
               <p className="tech mb-4 flex items-center gap-3">
-                <span className="text-copper">
+                <span className="text-hot">
                   0{i + 1} / 0{STEPS.length}
                 </span>
-                <span className="h-px w-10 bg-steel" />
+                <span className="h-px w-10 bg-edge" />
                 {s.part}
               </p>
               <h2 className="title-xl">{s.title}</h2>
-              <p className="mt-4 text-lg leading-relaxed text-ash">{s.body}</p>
+              <p className="mt-4 text-lg leading-relaxed text-soft">{s.body}</p>
             </li>
           ))}
         </ol>
       </div>
 
-      <div className="relative -mx-4 space-y-20 border-t border-steel bg-void px-4 py-20 sm:-mx-8 sm:px-8">
+      <div className="relative -mx-4 space-y-20 border-t border-edge bg-low px-4 py-20 sm:-mx-8 sm:px-8">
         <section aria-labelledby="tests">
           <h2 id="tests" className="title-xl">
             Test it yourself
           </h2>
-          <p className="mt-3 mb-8 max-w-2xl text-ash">These run the real code in your browser, on sample text.</p>
+          <p className="mt-3 mb-8 max-w-2xl text-soft">These run the real code in your browser, on sample text.</p>
           <LiveTests />
         </section>
 
@@ -118,25 +119,25 @@ export default function AboutPage() {
           </h2>
           <div className="overflow-x-auto" tabIndex={0} role="region" aria-labelledby="sources">
             <table className="w-full min-w-[34rem] max-w-4xl text-left">
-              <thead className="border-b border-copper text-sm">
+              <thead className="border-b border-hot text-sm">
                 <tr>
                   <th className="py-2 pr-4">Cipher</th>
                   <th className="py-2 pr-4">Part used</th>
                   <th className="py-2">Where</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-steel">
+              <tbody className="divide-y divide-edge">
                 {SOURCES.map(([cipher, part, where]) => (
                   <tr key={cipher}>
                     <td className="py-2.5 pr-4">{cipher}</td>
-                    <td className="py-2.5 pr-4 text-ash">{part}</td>
-                    <td className="py-2.5 text-copper">{where}</td>
+                    <td className="py-2.5 pr-4 text-soft">{part}</td>
+                    <td className="py-2.5 text-hot">{where}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="mt-4 max-w-2xl text-ash">
+          <p className="mt-4 max-w-2xl text-soft">
             ROT-13 and the monoalphabetic cipher without a keyword are in the lab only. ROT-13 has no
             key, and the second one would repeat node K.
           </p>
@@ -146,15 +147,15 @@ export default function AboutPage() {
           <h2 id="format" className="title-xl mb-6">
             Inside an encrypted message
           </h2>
-          <ol className="grid max-w-5xl gap-px border border-steel bg-steel xs:grid-cols-2 md:grid-cols-6">
+          <ol className="grid max-w-5xl gap-px border border-edge bg-edge xs:grid-cols-2 md:grid-cols-6">
             {FORMAT.map(([name, size]) => (
-              <li key={name} className="bg-graphite p-4">
-                <p className="font-mono text-copper">{name}</p>
-                <p className="mt-1 text-sm text-ash">{size}</p>
+              <li key={name} className="bg-mid p-4">
+                <p className="font-mono text-hot">{name}</p>
+                <p className="mt-1 text-sm text-soft">{size}</p>
               </li>
             ))}
           </ol>
-          <p className="mt-4 max-w-2xl text-ash">
+          <p className="mt-4 max-w-2xl text-soft">
             Everything is joined and written as base64url text, so it is safe to paste into a chat or
             an email.
           </p>
@@ -167,7 +168,7 @@ export default function AboutPage() {
             </h2>
             <ul className="space-y-3">
               {LIMITS.map((l) => (
-                <li key={l} className="border-l-2 border-copper pl-4 text-ash">
+                <li key={l} className="border-l-2 border-hot pl-4 text-soft">
                   {l}
                 </li>
               ))}
@@ -175,7 +176,7 @@ export default function AboutPage() {
           </div>
           <div>
             <h2 className="title-xl mb-6">What is new, and what is not</h2>
-            <div className="space-y-4 text-ash">
+            <div className="space-y-4 text-soft">
               <p>
                 The classical ciphers are old, and combining them is not a new idea. Published work
                 already{" "}
@@ -204,12 +205,12 @@ export default function AboutPage() {
           <ul className="flex flex-wrap gap-x-12 gap-y-6">
             {TEAM.map(([letter, name]) => (
               <li key={name} className="flex items-center gap-4">
-                <span className="font-display text-4xl text-copper">{letter}</span>
+                <span className="font-display text-4xl text-hot">{letter}</span>
                 <span className="text-lg">{name}</span>
               </li>
             ))}
           </ul>
-          <p className="mt-6 max-w-2xl text-ash">
+          <p className="mt-6 max-w-2xl text-soft">
             ZYPKRON carries our initials, and so does the robot. The 12 in ZPK-12 stands for the
             twelve classical ciphers in the lab.
           </p>

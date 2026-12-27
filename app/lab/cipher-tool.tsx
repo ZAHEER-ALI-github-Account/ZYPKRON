@@ -43,7 +43,7 @@ export function CipherTool({ cipher }: { cipher: Cipher }) {
       <h2 id="cipher-name" className="title-xl">
         {cipher.name}
       </h2>
-      <p className="mt-3 max-w-2xl text-lg text-ash">{cipher.summary}</p>
+      <p className="mt-3 max-w-2xl text-lg text-soft">{cipher.summary}</p>
       <form
         className="mt-7 space-y-5"
         onSubmit={(e) => {
@@ -83,7 +83,7 @@ export function CipherTool({ cipher }: { cipher: Cipher }) {
             />
           ))
         ) : (
-          <p className="text-sm text-ash">This cipher has no key.</p>
+          <p className="text-sm text-soft">This cipher has no key.</p>
         )}
         <Button type="submit" look="primary">
           {mode === "encrypt" ? "Encrypt" : "Decrypt"}
@@ -94,7 +94,7 @@ export function CipherTool({ cipher }: { cipher: Cipher }) {
         {run && "error" in run && <p className="cut mt-6 p-4 [--edge:var(--color-alarm)]">{run.error}</p>}
         {run && "result" in run && (
           <section aria-label="Result" className="cut mt-8 space-y-5 p-5 sm:p-6">
-            <output data-testid="lab-result" className="block font-mono text-lg break-all whitespace-pre-wrap text-copper">
+            <output data-testid="lab-result" className="block font-mono text-lg break-all whitespace-pre-wrap text-hot">
               {run.result.output || "Nothing to show. The message has no supported characters."}
             </output>
             <div className="flex flex-wrap gap-3">
@@ -102,7 +102,7 @@ export function CipherTool({ cipher }: { cipher: Cipher }) {
               {mode === "encrypt" && <Button onClick={() => swap("decrypt", run.result.output)}>Decrypt this</Button>}
             </div>
             {run.result.notes.length > 0 && (
-              <ul className="space-y-1 border-l-2 border-copper pl-4 text-sm">
+              <ul className="space-y-1 border-l-2 border-hot pl-4 text-sm">
                 {run.result.notes.map((n) => (
                   <li key={n}>{n}</li>
                 ))}
@@ -111,10 +111,10 @@ export function CipherTool({ cipher }: { cipher: Cipher }) {
             <div className="grid gap-x-8 gap-y-5 md:grid-cols-2">
               {run.result.steps.map((s) => (
                 <div key={s.title} className="min-w-0">
-                  <h3 className="mb-1.5 text-sm font-semibold">{s.title}</h3>
+                  <h3 className="mb-1.5 text-sm font-medium">{s.title}</h3>
                   <pre
                     tabIndex={0}
-                    className="overflow-x-auto border border-steel bg-void p-3 font-mono text-[0.8125rem] leading-relaxed text-ash"
+                    className="overflow-x-auto border border-edge bg-low p-3 font-mono text-[0.8125rem] leading-relaxed text-soft"
                   >
                     {s.lines.join("\n")}
                   </pre>
@@ -125,14 +125,14 @@ export function CipherTool({ cipher }: { cipher: Cipher }) {
         )}
       </div>
 
-      <dl className="mt-10 grid gap-6 border-t border-steel pt-6 md:grid-cols-2">
+      <dl className="mt-10 grid gap-6 border-t border-edge pt-6 md:grid-cols-2">
         <div>
-          <dt className="mb-1 font-semibold">Known weakness</dt>
-          <dd className="text-ash">{cipher.weakness}</dd>
+          <dt className="mb-1 font-medium">Known weakness</dt>
+          <dd className="text-soft">{cipher.weakness}</dd>
         </div>
         <div>
-          <dt className="mb-1 font-semibold">Part used in GraphLock</dt>
-          <dd className="text-ash">{cipher.graphlock}</dd>
+          <dt className="mb-1 font-medium">Part used in GraphLock</dt>
+          <dd className="text-soft">{cipher.graphlock}</dd>
         </div>
       </dl>
     </article>
