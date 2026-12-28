@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { GraphGeometry } from "./graph-geometry";
 import type { LabGeometry } from "./lab-geometry";
 import type { CoreGeometry } from "./core-geometry";
 
@@ -18,7 +19,7 @@ const unpack = (value: unknown): unknown => {
   return value;
 };
 
-function build<T>(what: "core" | "lab"): Promise<T> {
+function build<T>(what: "core" | "graph" | "lab"): Promise<T> {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL("./geometry.worker.ts", import.meta.url), { type: "module" });
     worker.onmessage = ({ data }) => {
@@ -34,7 +35,9 @@ function build<T>(what: "core" | "lab"): Promise<T> {
 }
 
 let core: Promise<CoreGeometry> | undefined;
+let graph: Promise<GraphGeometry> | undefined;
 let lab: Promise<LabGeometry> | undefined;
 
 export const loadCore = () => (core ??= build<CoreGeometry>("core"));
+export const loadGraph = () => (graph ??= build<GraphGeometry>("graph"));
 export const loadLab = () => (lab ??= build<LabGeometry>("lab"));

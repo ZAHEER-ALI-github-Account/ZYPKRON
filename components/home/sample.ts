@@ -11,10 +11,10 @@ export const useSample = create<{ password: string; trace: Trace | null }>(() =>
 export const setSamplePassword = (password: string) => useSample.setState({ password });
 
 /** Keeps the trace up to date. Used once, by the page. */
-export function useSampleTrace() {
+export function useSampleTrace(needed = true) {
   const password = useSample((s) => s.password);
   useEffect(() => {
-    if (!password) return;
+    if (!password || !needed) return;
     let stale = false;
     const wait = setTimeout(
       () =>
@@ -32,7 +32,7 @@ export function useSampleTrace() {
       stale = true;
       clearTimeout(wait);
     };
-  }, [password]);
+  }, [password, needed]);
 }
 
 /** True while the element is on screen. */

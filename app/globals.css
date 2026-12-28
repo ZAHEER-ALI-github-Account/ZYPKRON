@@ -190,7 +190,7 @@ body {
   inset: 5.5rem 0 auto;
   z-index: 20;
   height: var(--stage-height);
-  background: var(--color-low);
+  background: radial-gradient(60% 80% at 50% 45%, var(--color-hi), var(--color-mid) 50%, var(--color-low) 100%);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.7s ease;
@@ -224,26 +224,25 @@ body {
     background: linear-gradient(var(--color-low), transparent);
   }
 }
+/* Without WebGL the page draws a flat picture in this place, so nothing may cover it. */
+@media (width < 64rem) {
+  .stage[data-flat] {
+    display: none;
+  }
+}
 @media (width >= 64rem) {
   .stage {
     position: fixed;
     inset: 0;
     z-index: 0;
     height: auto;
-    background: none;
+    background: radial-gradient(38% 62% at 27% 52%, var(--color-hi), var(--color-mid) 55%, var(--color-low) 100%);
   }
   .stage::after {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(270deg, var(--color-low) 48%, transparent 57%);
-  }
-}
-
-@utility stage-space {
-  height: calc(var(--stage-height) + 1.5rem);
-  @media (width >= 64rem) {
-    display: none;
+    background: linear-gradient(270deg, var(--color-low) 46%, transparent 56%);
   }
 }
 

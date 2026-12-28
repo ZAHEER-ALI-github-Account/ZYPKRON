@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { CIPHERS } from "@/lib/ciphers";
 import { SPIRAL, type LabGeometry } from "./lab-geometry";
 import { loadLab } from "./load-geometry";
-import { createMaterials } from "./materials";
+import { createSteel } from "./materials";
 import { Part } from "./part";
 import { PLACE } from "./scenes";
 import { live, useStage } from "./stage-store";
@@ -159,7 +159,7 @@ function Module({ index, geometry, reduced }: { index: number; geometry: LabGeom
   return (
     <group ref={root} name={`module-${cipher.id}`} userData={{ cipher: cipher.id }}>
       <Part part={geometry.rim} materials={materials} />
-      <mesh geometry={geometry.labels[index]} material={materials.bone} position={[0, -0.425, 0.0685]} />
+      <mesh geometry={geometry.labels[index]} material={materials.bone} position={[0, -0.425, 0.0815]} />
       {[0, 1].map((i) => (
         <group key={i} ref={(el) => void (covers.current[i] = el)} rotation-z={i ? Math.PI : 0}>
           <Part part={geometry.shutter} materials={materials} />
@@ -174,12 +174,12 @@ function Module({ index, geometry, reduced }: { index: number; geometry: LabGeom
   );
 }
 
-let materialsCache: ReturnType<typeof createMaterials> | undefined;
+let materialsCache: ReturnType<typeof createSteel> | undefined;
 /** All modules share one set of materials. */
 function shared() {
   if (!materialsCache) {
-    materialsCache = createMaterials();
-    materialsCache.glow.color.set("#ff6a1a").multiplyScalar(1.5);
+    materialsCache = createSteel();
+    materialsCache.glow.color.set("#ff6a14").multiplyScalar(1.15);
   }
   return materialsCache;
 }
@@ -207,7 +207,7 @@ export function LabScene({ reduced }: { reduced: boolean }) {
 
   return (
     <group position={PLACE.lab}>
-      <group ref={root} visible={active}>
+      <group ref={root} visible={false}>
         {CIPHERS.map((c, i) => (
           <Module key={c.id} index={i} geometry={geometry} reduced={reduced} />
         ))}

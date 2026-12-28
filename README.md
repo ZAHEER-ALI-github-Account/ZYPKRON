@@ -98,7 +98,7 @@ npm run typecheck
 npm test            # unit tests: vectors, round trips, tampering, 12 ciphers, animation order
 npm run build
 npm run test:e2e    # browser tests, need Google Chrome and a finished build
-npm run gate        # lint, unit tests, build and browser tests together, needs Bash
+npm run gate        # lint, unit tests and build together, then browser tests, needs Bash
 ```
 
 `tests/vectors.json` holds test vectors that also pass in the separate Python version, `reference/graphlock_ref.py`.

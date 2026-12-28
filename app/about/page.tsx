@@ -1,44 +1,16 @@
 import type { Metadata } from "next";
-import { RobotSide } from "@/components/robot/robot-side";
+import { Team } from "@/components/home/closing";
+import styles from "@/components/pages/pages.module.css";
+import { RobotCrop } from "@/components/pages/robot-crop";
+import { ButtonLink } from "@/components/ui/button";
+import { FormatView } from "./format-view";
 import { LiveTests } from "./live-tests";
+import { RobotTour } from "./robot-tour";
 
 export const metadata: Metadata = {
   title: "How it works",
   description: "GraphLock explained step by step, with its message format, honest limits and live tests.",
 };
-
-const STEPS: { part: string; title: string; body: string }[] = [
-  {
-    part: "Visor",
-    title: "The password becomes keys",
-    body: "A random 16-byte salt is mixed with the password. PBKDF2 repeats this 600,000 times to slow down guessing, then gives three separate keys: one for GraphLock, one for the seal and one for AES.",
-  },
-  {
-    part: "Neck cables",
-    title: "The message becomes bytes",
-    body: "Text turns into UTF-8 bytes, so Urdu and emoji work. Extra bytes fill the message to a multiple of 16. Each extra byte says how many were added, so they can be removed later.",
-  },
-  {
-    part: "Core rings",
-    title: "Four rounds begin with a chain",
-    body: "Each round starts with chain addition from the VIC cipher. Every byte is added to its neighbour, forwards and then backwards, so one small change reaches the whole message.",
-  },
-  {
-    part: "Core nodes",
-    title: "The path runs through six nodes",
-    body: "The key picks one of 336 paths for each round. A path visits every node once. Rail Fence and Route may not be neighbours, because both only move bytes. Neither may the table and Playfair, because both only substitute.",
-  },
-  {
-    part: "Chest armour",
-    title: "Keystream and AES close around it",
-    body: "The result is combined with a keystream using XOR. If the AES switch is on, AES-256-GCM then encrypts all of it again with its own key.",
-  },
-  {
-    part: "Collar lock",
-    title: "A seal goes on last",
-    body: "HMAC-SHA256 signs the header and the body. Decryption checks this seal first and stops if anything is different. Only then does it walk every path backwards.",
-  },
-];
 
 const SOURCES = [
   ["Vigenere, with the Caesar shift", "A different shift per position", "Node V"],
@@ -52,170 +24,114 @@ const SOURCES = [
   ["Vernam", "XOR with a keystream", "After the last round"],
 ];
 
-const FORMAT = [
-  ["ZPK1", "4 bytes"],
-  ["flags", "1 byte"],
-  ["salt", "16 bytes"],
-  ["IV", "12 bytes, only with AES"],
-  ["body", "your message, encrypted"],
-  ["HMAC", "32 bytes"],
-];
-
 const LIMITS = [
-  "GraphLock is new and has not been reviewed by cryptographers.",
-  "The algorithm is public. Security depends only on the key, which is Kerckhoffs's principle.",
-  "The secret path is not the main protection. 12.7 billion path combinations is small next to a 256-bit key.",
-  "AES-256-GCM is the reviewed layer. If GraphLock has a weakness, AES still protects the message.",
-  "A weak password can still be guessed. PBKDF2 only slows guessing down.",
-  "The Vernam step uses a generated keystream, so it is not a true one-time pad.",
+  ["New and not reviewed", "GraphLock is a study project. No cryptographer has checked it."],
+  ["Nothing is hidden", "The algorithm is public. Security depends only on the key, which is Kerckhoffs's principle."],
+  ["The path is not the main protection", "12.7 billion path combinations is small next to a 256-bit key."],
+  ["AES is the reviewed layer", "If GraphLock has a weakness, AES-256-GCM still protects the message."],
+  ["Weak passwords stay weak", "PBKDF2 only slows guessing down. A short password can still be guessed."],
+  ["Not a one-time pad", "The Vernam step uses a generated keystream, not a random key as long as the message."],
 ];
-
-const TEAM = [
-  ["Z", "Zaheer Ali"],
-  ["P", "Pawan"],
-  ["K", "Karan"],
-];
-
-const link = "text-hot underline decoration-hot/40 underline-offset-4 hover:decoration-hot";
 
 export default function AboutPage() {
   return (
-    <div className="mx-auto max-w-[1520px] px-4 pt-24 sm:px-8 lg:pt-32">
-      <RobotSide />
-      <div className="lg:w-[46%] lg:max-w-xl">
+    <>
+      <RobotTour>
         <h1 className="title-xl">How a message gets locked</h1>
-        <p className="mt-4 text-lg text-soft">
-          Each part of ZPK-12 stands for one step of the encryption.
+        <p>
+          Each part of ZPK-12 stands for one step. Scroll from the eyes to the armour, and follow a message from your keyboard
+          to the finished seal.
         </p>
-        <ol>
-          {STEPS.map((s, i) => (
-            <li key={s.part} className="flex flex-col justify-center py-10 lg:min-h-[60svh]">
-              <p className="tech mb-4 flex items-center gap-3">
-                <span className="text-hot">
-                  0{i + 1} / 0{STEPS.length}
-                </span>
-                <span className="h-px w-10 bg-edge" />
-                {s.part}
-              </p>
-              <h2 className="title-xl">{s.title}</h2>
-              <p className="mt-4 text-lg leading-relaxed text-soft">{s.body}</p>
-            </li>
-          ))}
-        </ol>
-      </div>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <ButtonLink href="/app" look="primary">
+            Encrypt a message
+          </ButtonLink>
+          <ButtonLink href="#tests">Go to the live tests</ButtonLink>
+        </div>
+      </RobotTour>
 
-      <div className="relative -mx-4 space-y-20 border-t border-edge bg-low px-4 py-20 sm:-mx-8 sm:px-8">
-        <section aria-labelledby="tests">
+      <FormatView />
+
+      <section className={`${styles.band} ${styles.dark}`} aria-labelledby="tests">
+        <div className={styles.head}>
           <h2 id="tests" className="title-xl">
             Test it yourself
           </h2>
-          <p className="mt-3 mb-8 max-w-2xl text-soft">These run the real code in your browser, on sample text.</p>
-          <LiveTests />
-        </section>
+          <p>These run the real code in your browser, on sample text. Nothing is prepared, so the numbers can differ a little.</p>
+        </div>
+        <LiveTests />
+      </section>
 
-        <section aria-labelledby="sources">
-          <h2 id="sources" className="title-xl mb-6">
+      <section className={`${styles.band} ${styles.split}`} aria-labelledby="sources">
+        <RobotCrop x={0.5} y={0.62} width={0.38} alt="The chest, waist and black joints of ZPK-12" />
+        <div className={styles.splitText}>
+          <h2 id="sources" className="title-xl">
             What came from which cipher
           </h2>
           <div className="overflow-x-auto" tabIndex={0} role="region" aria-labelledby="sources">
-            <table className="w-full min-w-[34rem] max-w-4xl text-left">
-              <thead className="border-b border-hot text-sm">
+            <table className={styles.table}>
+              <thead>
                 <tr>
-                  <th className="py-2 pr-4">Cipher</th>
-                  <th className="py-2 pr-4">Part used</th>
-                  <th className="py-2">Where</th>
+                  <th>Cipher</th>
+                  <th>Part used</th>
+                  <th>Where</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-edge">
+              <tbody>
                 {SOURCES.map(([cipher, part, where]) => (
                   <tr key={cipher}>
-                    <td className="py-2.5 pr-4">{cipher}</td>
-                    <td className="py-2.5 pr-4 text-soft">{part}</td>
-                    <td className="py-2.5 text-hot">{where}</td>
+                    <td>{cipher}</td>
+                    <td>{part}</td>
+                    <td>{where}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="mt-4 max-w-2xl text-soft">
-            ROT-13 and the monoalphabetic cipher without a keyword are in the lab only. ROT-13 has no
-            key, and the second one would repeat node K.
+          <p className="mt-6 max-w-[60ch]">
+            ROT-13 and the monoalphabetic cipher without a keyword are in the lab only. ROT-13 has no key, and the second one
+            would repeat node K.
           </p>
-        </section>
+        </div>
+      </section>
 
-        <section aria-labelledby="format">
-          <h2 id="format" className="title-xl mb-6">
-            Inside an encrypted message
+      <section className={`${styles.band} ${styles.dark} ${styles.honest}`} aria-labelledby="limits">
+        <div>
+          <h2 id="limits" className="title-xl">
+            Honest limits
           </h2>
-          <ol className="grid max-w-5xl gap-px border border-edge bg-edge xs:grid-cols-2 md:grid-cols-6">
-            {FORMAT.map(([name, size]) => (
-              <li key={name} className="bg-mid p-4">
-                <p className="font-mono text-hot">{name}</p>
-                <p className="mt-1 text-sm text-soft">{size}</p>
-              </li>
+          <div className={styles.limits}>
+            {LIMITS.map(([name, text]) => (
+              <div key={name}>
+                <h3>{name}</h3>
+                <p>{text}</p>
+              </div>
             ))}
-          </ol>
-          <p className="mt-4 max-w-2xl text-soft">
-            Everything is joined and written as base64url text, so it is safe to paste into a chat or
-            an email.
-          </p>
-        </section>
-
-        <section aria-labelledby="limits" className="grid gap-x-16 gap-y-12 lg:grid-cols-2">
-          <div>
-            <h2 id="limits" className="title-xl mb-6">
-              Honest limits
-            </h2>
-            <ul className="space-y-3">
-              {LIMITS.map((l) => (
-                <li key={l} className="border-l-2 border-hot pl-4 text-soft">
-                  {l}
-                </li>
-              ))}
-            </ul>
           </div>
-          <div>
-            <h2 className="title-xl mb-6">What is new, and what is not</h2>
-            <div className="space-y-4 text-soft">
-              <p>
-                The classical ciphers are old, and combining them is not a new idea. Published work
-                already{" "}
-                <a className={link} href="https://doi.org/10.1051/matecconf/202439201112">
-                  mixes Caesar, Rail Fence and Vigenere
-                </a>
-                , and other work{" "}
-                <a className={link} href="https://www.jurnal.polgan.ac.id/index.php/jmp/article/download/16545/4264/32752">
-                  pairs a mod 256 Hill cipher with Rail Fence
-                </a>
-                . Graph theory has also been used in encryption research.
-              </p>
-              <p>
-                GraphLock&apos;s own design is the specific combination: six cipher parts as graph
-                nodes, two forbidden pairs, a new password-chosen path in every round, and VIC
-                chaining between rounds. A short web search found no identical cipher.
-              </p>
-            </div>
+        </div>
+        <div>
+          <h2 className="title-xl">What is new, and what is not</h2>
+          <div className="mt-11 space-y-4">
+            <p>
+              The classical ciphers are old, and combining them is not a new idea. Published work already{" "}
+              <a className={styles.link} href="https://doi.org/10.1051/matecconf/202439201112">
+                mixes Caesar, Rail Fence and Vigenere
+              </a>
+              , and other work{" "}
+              <a className={styles.link} href="https://www.jurnal.polgan.ac.id/index.php/jmp/article/download/16545/4264/32752">
+                pairs a mod 256 Hill cipher with Rail Fence
+              </a>
+              . Graph theory has also been used in encryption research.
+            </p>
+            <p>
+              GraphLock&apos;s own design is the specific combination: six cipher parts as graph nodes, two forbidden pairs, a new
+              password-chosen path in every round, and VIC chaining between rounds. A short web search found no identical cipher.
+            </p>
           </div>
-        </section>
+        </div>
+      </section>
 
-        <section aria-labelledby="team">
-          <h2 id="team" className="title-xl mb-6">
-            The name and the team
-          </h2>
-          <ul className="flex flex-wrap gap-x-12 gap-y-6">
-            {TEAM.map(([letter, name]) => (
-              <li key={name} className="flex items-center gap-4">
-                <span className="font-display text-4xl text-hot">{letter}</span>
-                <span className="text-lg">{name}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-6 max-w-2xl text-soft">
-            ZYPKRON carries our initials, and so does the robot. The 12 in ZPK-12 stands for the
-            twelve classical ciphers in the lab.
-          </p>
-        </section>
-      </div>
-    </div>
+      <Team />
+    </>
   );
 }

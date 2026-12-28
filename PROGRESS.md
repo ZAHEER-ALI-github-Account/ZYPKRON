@@ -14,17 +14,21 @@ Spec: `build.md`. Resume from the first unchecked phase.
 - `three` is pinned to 0.187.0 because `postprocessing` 6.39 needs `< 0.188`.
 - TypeScript stays on 5.x because the ESLint tooling needs `< 6.1`.
 - Browser tests use the installed Google Chrome (`channel: "chrome"`), so no Playwright browser download is needed.
-- `npm run gate` runs lint, build, unit and browser tests in parallel.
-- Core and lab geometry is generated in code (`components/three/core-geometry.ts`, `lab-geometry.ts`) inside a worker. Frame rate: `node scripts/fps.mjs` (production server on 3127).
+- `npm run gate` runs lint, build and unit tests in parallel, then the browser tests.
+- Core and lab geometry is generated in code (`components/three/core-geometry.ts`, `graph-geometry.ts`, `lab-geometry.ts`) inside a worker. Frame rate: `node scripts/fps.mjs` (production server on 3127).
 
 ## Redesign (REDESIGN.md, replaces the robot and visual design of build.md)
 - [x] Step 1: theme, fonts, header, robot picture, hero. Approved by the user.
 - [x] Step 2: the full Home page with the chest opening on scroll. Approved by the user.
-- [x] Step 2b: the encrypt, decrypt and denied animation on `/app`. Waiting for the user's approval.
-- [ ] Step 3: the rest of the other four pages, then Phase 7 quality work, new social image and README pictures.
+- [x] Step 2b: the encrypt, decrypt and denied animation on `/app`. Approved by the user.
+- [x] Step 3: `/visualize`, `/lab` and `/about` in the new design, new social image and README pictures. Waiting for the user's approval.
+- The three pages share `components/pages/pages.module.css`. `/visualize` and `/lab` use the shared 3D stage (`components/three/`), with flat drawings until it is ready and without WebGL. `/about` moves one camera over the robot picture (`app/about/robot-tour.tsx`). Phones, reduced motion and no WebGL get a still picture for every step.
+- `robot-side.webp` and `robot-back.webp` were not supplied, so `/about` uses only the front picture.
+- First visit: `light-shaders.ts` and `warm-up.ts` build the 3D shaders beside the page, and the robot starts after the text is painted. Measure with `node scripts/freeze.mjs` (production server on 3129). On the charger, the longest block after the text went from about 0.37 s to 0.15 s.
+- Page pictures: `node scripts/pages-full.mjs 1440 http://localhost:3129` (or `1366`, `390`, `360`, with `--reduced` or `--flat`).
 - [ ] Step 4: ask before GitHub and Vercel.
 - The core's shaders are compiled in the background (`compileAsync` in `chest-core.tsx`). Before that, the first visit froze for about 3 seconds.
-- On battery this laptop is slow. Browser tests then need `npx playwright test --workers=1`, with the same time limits.
+- On battery, or with other heavy programs open, this laptop is slow. Browser tests then need `npx playwright test --workers=1`, with the same time limits.
 - The chest: `components/robot/renderer.ts` cuts the hexagon of the picture into six plates in the shader. `chest-core.tsx` draws the kept 3D core behind the opening, in a small canvas that follows the hexagon. `components/home/chest-section.tsx` holds the scroll timing. Both are drawn in the same frame, robot first.
 - The demo salt (Home and Graph) is `000102030405060708090a0b0c0d0e0f`, the same as `tests/vectors.json`. It was `ZYPKRON-DEMO-001`, which gave other paths. Real encryption always makes a random salt. `tests/unit/demo-salt.test.ts` checks both.
 - Speed on this laptop (charger on): 59 to 60 fps at 1440x860, also at 1.5x display scaling, and at phone size. On a low battery Windows limits every page to about 30 fps.
@@ -42,7 +46,7 @@ Spec: `build.md`. Resume from the first unchecked phase.
 - Quality levels (`components/three/scene.tsx`): 3 has the full glow effect and is only for separate graphics cards. 2 is the normal start, with a light glow (`halo.tsx`) and half-rate shadows. 1 has no shadows. 0 has lower resolution.
 - The full glow effect halves the frame rate on Intel Iris Xe. Measure with `node scripts/fps.mjs` before changing it, with nothing else running.
 - Animation tests run after the other browser tests, because they need a quiet computer.
-- Social image: `node scripts/social-image.mjs` (dev server on 3128).
+- Social image: `node scripts/social-image.mjs` (production server on 3129). It also makes the pictures in `docs/images`.
 
 ## Waiting for the user
 - Push to GitHub and deploy to Vercel. Both need the user's yes.

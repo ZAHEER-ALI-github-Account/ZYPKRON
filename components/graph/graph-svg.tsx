@@ -1,6 +1,6 @@
 import { FORBIDDEN, isAllowed, NODES, type NodeId, type Path } from "@/lib/graphlock/graph";
 import type { StepId } from "@/lib/graphlock/trace";
-import { STEP_INFO } from "@/lib/steps";
+import { CIPHER_NAME } from "@/lib/steps";
 
 const R = 150;
 /** Node order around the ring. */
@@ -16,17 +16,24 @@ const EDGES = NODES.flatMap((a, i) => NODES.slice(i + 1).map((b) => [a, b] as co
 
 export function GraphSvg({
   path,
+  second,
   active,
+  white,
   title,
 }: {
   path: Path;
+  /** Another path to compare with, drawn in white. */
+  second?: Path;
   /** The step that is running now. Edges up to it are lit. */
   active?: StepId;
+  /** Draws the path in white instead of orange. */
+  white?: boolean;
   title: string;
 }) {
   const reached = active === "VIC" ? -1 : active === "VERNAM" || !active ? 5 : path.indexOf(active);
+  const ink = white ? "#f2f0ec" : "#ff7a1a";
   return (
-    <svg viewBox="-235 -205 470 420" role="img" aria-label={title} className="h-auto w-full">
+    <svg viewBox="-225 -210 450 420" role="img" aria-label={title} className="h-auto w-full">
       {EDGES.filter(([a, b]) => isAllowed(a, b)).map(([a, b]) => (
         <line key={a + b} x1={POINT[a][0]} y1={POINT[a][1]} x2={POINT[b][0]} y2={POINT[b][1]} stroke="#6a7077" />
       ))}
@@ -49,11 +56,15 @@ export function GraphSvg({
             y1={from[1]}
             x2={to[0]}
             y2={to[1]}
-            stroke={i < reached ? "#ff7a1a" : "#ff7a1a"}
+            stroke={ink}
             strokeWidth={i < reached ? 4 : 1.5}
             strokeOpacity={i < reached ? 1 : 0.55}
           />
         );
+      })}
+      {second?.slice(1).map((node, i) => {
+        const [from, to] = [POINT[second[i]], POINT[node]];
+        return <line key={node} x1={from[0] + 4} y1={from[1] + 4} x2={to[0] + 4} y2={to[1] + 4} stroke="#f2f0ec" strokeWidth="2.5" />;
       })}
       {NODES.map((id) => {
         const [x, y] = POINT[id];
@@ -61,24 +72,22 @@ export function GraphSvg({
         const position = path.indexOf(id) + 1;
         return (
           <g key={id} transform={`translate(${x} ${y})`}>
-            <path
-              d="M-24-32h40l16 16v40l-8 8h-40l-16-16v-40z"
-              fill={on ? "#ff7a1a" : "#34383d"}
-              stroke={on ? "#ff7a1a" : "#ff7a1a"}
-              strokeWidth="1.5"
-            />
-            <text textAnchor="middle" y="1" fontSize="22" fontWeight="600" fill={on ? "#1b1d20" : "#f2f0ec"} className="font-mono">
+            <path d="M0-46 40-23V23L0 46-40 23V-23Z" fill={on ? "#ff7a1a" : "#34383d"} stroke={on || (position > 0 && position - 1 <= reached) ? ink : "#8b9198"} strokeWidth="1.5" />
+            <path d="M0-37 32-18.5V18.5L0 37-32 18.5V-18.5Z" fill={on ? "#ff7a1a" : "#1b1d20"} />
+            <text textAnchor="middle" y="3" fontSize="24" fontWeight="600" fill={on ? "#1b1d20" : "#f2f0ec"} className="font-display">
               {id}
             </text>
-            <text textAnchor="middle" y="19" fontSize="12.5" fontWeight={on ? 600 : 400} fill={on ? "#1b1d20" : "#c3c7cc"}>
-              {STEP_INFO[id].name}
+            <text textAnchor="middle" y="19" fontSize="11.5" fontWeight="500" fill={on ? "#1b1d20" : "#c3c7cc"}>
+              {CIPHER_NAME[id]}
             </text>
-            <g transform="translate(-30 -34)">
-              <circle r="11" fill="#ff7a1a" />
-              <text textAnchor="middle" y="4.5" fontSize="13" fontWeight="700" fill="#1b1d20">
-                {position}
-              </text>
-            </g>
+            {position > 0 && !second && (
+              <g transform="translate(-32 -34)">
+                <circle r="11" fill={ink} />
+                <text textAnchor="middle" y="4.5" fontSize="13" fontWeight="700" fill="#1b1d20">
+                  {position}
+                </text>
+              </g>
+            )}
           </g>
         );
       })}

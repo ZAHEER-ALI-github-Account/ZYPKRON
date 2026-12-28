@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { DEMO } from "@/components/home/cipher-demos";
+import styles from "@/components/pages/pages.module.css";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Button } from "@/components/ui/button";
 import { Segmented, TextArea, TextButton, TextInput } from "@/components/ui/field";
@@ -11,6 +13,22 @@ const MODES = [
   { value: "decrypt", label: "Decrypt" },
 ] as const;
 type Mode = (typeof MODES)[number]["value"];
+/** What the open module does, and why. */
+const MOVEMENT: Record<string, string> = {
+  caesar: "The inner alphabet turns three letters against the outer one.",
+  rot13: "The disc turns half way, which is 13 letters. A second half turn brings it back.",
+  monoalphabetic: "Two pins change places at a time, so every letter gets a new partner.",
+  "monoalphabetic-keyword": "The key turns in the lock, because one keyword sets the whole alphabet.",
+  homophonic: "One stem has seven outlets, and a different one answers each time.",
+  playfair: "Two tiles rise, and the other corners of their rectangle answer.",
+  hill: "Four blocks turn together, because the matrix mixes them in one move.",
+  vigenere: "Five dials turn, each with its own shift.",
+  vernam: "Message and key slide into each other, one bit against one bit.",
+  vic: "A wave runs through the beads. Each one passes its movement to the next.",
+  "rail-fence": "The bead zigzags between three rails.",
+  route: "The bead follows the spiral to the centre.",
+};
+
 type Run = { result: CipherResult } | { error: string };
 
 function attempt(cipher: Cipher, mode: Mode, text: string, keys: Record<string, string>): Run {
@@ -22,11 +40,11 @@ function attempt(cipher: Cipher, mode: Mode, text: string, keys: Record<string, 
   }
 }
 
-export function CipherTool({ cipher }: { cipher: Cipher }) {
+export function CipherTool({ cipher, tick }: { cipher: Cipher; tick: number }) {
   const [mode, setMode] = useState<Mode>("encrypt");
   const [text, setText] = useState(cipher.sample.text);
   const [keys, setKeys] = useState(cipher.sample.keys);
-  const [run, setRun] = useState<Run | null>(null);
+  const [run, setRun] = useState<Run | null>(() => attempt(cipher, "encrypt", cipher.sample.text, cipher.sample.keys));
 
   const change = (update: () => void) => {
     update();
@@ -38,12 +56,25 @@ export function CipherTool({ cipher }: { cipher: Cipher }) {
       setText(nextText);
     });
 
+  const Demo = DEMO[cipher.id];
   return (
     <article aria-labelledby="cipher-name">
-      <h2 id="cipher-name" className="title-xl">
-        {cipher.name}
-      </h2>
-      <p className="mt-3 max-w-2xl text-lg text-soft">{cipher.summary}</p>
+      <div className={styles.toolTop}>
+        <div>
+          <h2 id="cipher-name" className="title-xl">
+            {cipher.name}
+          </h2>
+          <p className="mt-3">{cipher.summary}</p>
+        </div>
+        <svg viewBox="0 0 220 124" aria-hidden="true" className={styles.demo}>
+          <Demo tick={tick} />
+        </svg>
+      </div>
+      {cipher.id === "vic" && (
+        <p className="cut mt-5 p-4 [--edge:var(--color-hot)]">
+          This is a simplified teaching version. The real VIC cipher adds a long key schedule and two transpositions.
+        </p>
+      )}
       <form
         className="mt-7 space-y-5"
         onSubmit={(e) => {
@@ -83,7 +114,7 @@ export function CipherTool({ cipher }: { cipher: Cipher }) {
             />
           ))
         ) : (
-          <p className="text-sm text-soft">This cipher has no key.</p>
+          <p>This cipher has no key.</p>
         )}
         <Button type="submit" look="primary">
           {mode === "encrypt" ? "Encrypt" : "Decrypt"}
@@ -99,7 +130,17 @@ export function CipherTool({ cipher }: { cipher: Cipher }) {
             </output>
             <div className="flex flex-wrap gap-3">
               <CopyButton text={run.result.output} />
-              {mode === "encrypt" && <Button onClick={() => swap("decrypt", run.result.output)}>Decrypt this</Button>}
+              {mode === "encrypt" && (
+                <Button
+                  onClick={() => {
+                    const secret = run.result.output;
+                    swap("decrypt", secret);
+                    setRun(attempt(cipher, "decrypt", secret, keys));
+                  }}
+                >
+                  Decrypt this
+                </Button>
+              )}
             </div>
             {run.result.notes.length > 0 && (
               <ul className="space-y-1 border-l-2 border-hot pl-4 text-sm">
@@ -108,31 +149,38 @@ export function CipherTool({ cipher }: { cipher: Cipher }) {
                 ))}
               </ul>
             )}
-            <div className="grid gap-x-8 gap-y-5 md:grid-cols-2">
-              {run.result.steps.map((s) => (
-                <div key={s.title} className="min-w-0">
-                  <h3 className="mb-1.5 text-sm font-medium">{s.title}</h3>
-                  <pre
-                    tabIndex={0}
-                    className="overflow-x-auto border border-edge bg-low p-3 font-mono text-[0.8125rem] leading-relaxed text-soft"
-                  >
-                    {s.lines.join("\n")}
-                  </pre>
-                </div>
-              ))}
+            <div>
+              <h3 className="title-md mb-4">Step by step</h3>
+              <ol className={styles.steps}>
+                {run.result.steps.map((s) => (
+                  <li key={s.title}>
+                    <h4 className="mb-1.5 font-medium text-paper">{s.title}</h4>
+                    <pre
+                      tabIndex={0}
+                      className="overflow-x-auto border border-edge bg-low p-3 font-mono text-sm leading-relaxed text-soft"
+                    >
+                      {s.lines.join("\n")}
+                    </pre>
+                  </li>
+                ))}
+              </ol>
             </div>
           </section>
         )}
       </div>
 
-      <dl className="mt-10 grid gap-6 border-t border-edge pt-6 md:grid-cols-2">
+      <dl className={styles.facts}>
         <div>
-          <dt className="mb-1 font-medium">Known weakness</dt>
-          <dd className="text-soft">{cipher.weakness}</dd>
+          <dt>Part used in GraphLock</dt>
+          <dd>{cipher.graphlock}</dd>
         </div>
         <div>
-          <dt className="mb-1 font-medium">Part used in GraphLock</dt>
-          <dd className="text-soft">{cipher.graphlock}</dd>
+          <dt>Known weakness</dt>
+          <dd>{cipher.weakness}</dd>
+        </div>
+        <div>
+          <dt>What the module shows</dt>
+          <dd>{MOVEMENT[cipher.id]}</dd>
         </div>
       </dl>
     </article>

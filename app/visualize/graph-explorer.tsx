@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { live, useStage, type GraphView } from "@/components/three/stage-store";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { GraphSvg } from "@/components/graph/graph-svg";
+import styles from "@/components/pages/pages.module.css";
+import { live, useStage, type GraphView } from "@/components/three/stage-store";
 import { Button } from "@/components/ui/button";
 import { Segmented, TextInput } from "@/components/ui/field";
 import { HexBytes } from "@/components/ui/hex-bytes";
@@ -11,7 +12,8 @@ import { graphLock } from "@/lib/graphlock/client";
 import { GraphLockError } from "@/lib/graphlock/errors";
 import { ROUNDS } from "@/lib/graphlock/graph";
 import type { Trace } from "@/lib/graphlock/trace";
-import { STEP_INFO } from "@/lib/steps";
+import { CIPHER_NAME, STEP_INFO } from "@/lib/steps";
+import { ByteMap } from "./byte-map";
 
 type View = "follow" | "compare";
 
@@ -27,61 +29,103 @@ const SPEEDS = [
 const ROUND_OPTIONS = Array.from({ length: ROUNDS }, (_, i) => ({ value: i, label: `${i + 1}` }));
 const STEP_MS = 1400;
 
+interface Result {
+  /** What was calculated, so the same question is not calculated twice. */
+  key: string;
+  traces: Trace[];
+  names: string[];
+}
+
 export function GraphExplorer() {
   const [view, setView] = useState<View>("follow");
   const [text, setText] = useState("HELLO");
   const [first, setFirst] = useState("karachi123");
   const [second, setSecond] = useState("karachi124");
-  const [result, setResult] = useState<{ id: number; traces: Trace[]; names: string[] } | null>(null);
+  const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [index, setIndex] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [round, setRound] = useState(0);
   const runId = useRef(0);
+  const live3D = useStage((s) => s.ready && !s.failed);
+  const player = useRef<HTMLElement>(null);
 
-  function clear() {
-    runId.current++;
-    setResult(null);
-    setBusy(false);
+  const trace = result?.traces.length === 1 ? result.traces[0] : null;
+  const pair = result?.traces.length === 2 ? result : null;
+  const step = trace?.steps[index];
+  const shownRound = trace ? Math.min(step!.round, ROUNDS - 1) : round;
+
+  async function calculate(kind: View) {
+    const names = kind === "compare" ? [first, second] : [first];
+    const key = JSON.stringify([text, names]);
+    setIndex(0);
+    setPlaying(false);
     setError("");
-  }
-
-  async function run(event: React.SubmitEvent) {
-    event.preventDefault();
+    if (result?.key === key) return;
     const id = ++runId.current;
     setBusy(true);
-    setError("");
     try {
-      const names = view === "compare" ? [first, second] : [first];
       const traces = await Promise.all(names.map((p) => graphLock("demoTrace", text, p)));
-      if (id === runId.current) setResult({ id, traces, names });
+      if (id === runId.current) setResult({ key, traces, names });
     } catch (e) {
-      if (id === runId.current) {
-        setError(e instanceof GraphLockError ? e.message : "Something went wrong. Please try again.");
-      }
+      if (id === runId.current) setError(e instanceof GraphLockError ? e.message : "Something went wrong. Please try again.");
     }
     if (id === runId.current) setBusy(false);
   }
 
+  // The page opens with a real example instead of an empty graph.
+  const open = useEffectEvent(() => void calculate("follow"));
+  useEffect(() => {
+    const wait = setTimeout(open, 0);
+    return () => clearTimeout(wait);
+  }, []);
+
+  useGraph3D(
+    trace
+      ? { round: shownRound, path: trace.paths[shownRound], step: step!.step }
+      : pair
+        ? { round, path: pair.traces[0].paths[round], second: pair.traces[1].paths[round] }
+        : null,
+  );
+  const drawn = trace?.paths[shownRound] ?? pair?.traces[0].paths[round] ?? [];
+
   return (
-    <div className="mx-auto max-w-[1520px] px-4 pt-24 pb-20 sm:px-8 lg:pt-32">
-      <div className="stage-space" />
-      <div className="lg:ml-auto lg:w-[56%]">
+    <>
+      <section className={styles.bench}>
+        <div className={styles.slot} data-live={live3D || undefined}>
+          <GraphSvg
+            path={drawn}
+            second={pair?.traces[1].paths[round]}
+            active={step?.step}
+            title={drawn.length ? `Round ${shownRound + 1} path: ${drawn.map((n) => CIPHER_NAME[n]).join(", ")}` : "The six nodes of GraphLock"}
+          />
+        </div>
         <h1 className="title-xl">See the path a password draws</h1>
-        <p className="mt-3 mb-7 max-w-xl text-soft">
-          This page uses one fixed demo salt so that results can be compared.{" "}
-          <strong className="font-medium text-paper">Do not enter a real password here.</strong>
+        <p className={styles.lead}>
+          Six cipher parts, one path through them, and a new path in every round. This page uses one fixed demo salt so that
+          results can be compared. <strong>Do not type a real password here.</strong>
         </p>
-        <form onSubmit={run} className="space-y-5">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void calculate(view);
+          }}
+          className="space-y-5"
+        >
           <Segmented
             legend="View"
             options={VIEWS}
             value={view}
             onChange={(v) => {
               setView(v);
-              clear();
+              void calculate(v);
             }}
           />
           <div className="grid gap-5 sm:grid-cols-2">
-            <TextInput label="Sample message" value={text} maxLength={200} onChange={(e) => setText(e.target.value)} />
+            <div className={view === "compare" ? "sm:col-span-2" : ""}>
+              <TextInput label="Sample message" value={text} maxLength={200} onChange={(e) => setText(e.target.value)} />
+            </div>
             <TextInput
               label={view === "compare" ? "First demo password" : "Demo password"}
               value={first}
@@ -89,14 +133,7 @@ export function GraphExplorer() {
               onChange={(e) => setFirst(e.target.value)}
             />
             {view === "compare" && (
-              <div className="sm:col-start-2">
-                <TextInput
-                  label="Second demo password"
-                  value={second}
-                  required
-                  onChange={(e) => setSecond(e.target.value)}
-                />
-              </div>
+              <TextInput label="Second demo password" value={second} required onChange={(e) => setSecond(e.target.value)} />
             )}
           </div>
           <Button type="submit" look="primary" disabled={busy}>
@@ -108,18 +145,40 @@ export function GraphExplorer() {
             {error}
           </p>
         )}
-        {result?.traces.length === 1 && <Player key={result.id} trace={result.traces[0]} />}
-        {result?.traces.length === 2 && <Compare {...result} />}
-      </div>
-    </div>
+        {trace && <Player section={player} {...{ trace, index, setIndex, playing, setPlaying }} />}
+        {pair && (
+          <section aria-label="Round to compare" className={styles.deck}>
+            <Segmented showLegend legend="Round" options={ROUND_OPTIONS} value={round} onChange={setRound} />
+            <p>
+              In the graph, the orange path belongs to the first password and the white path to the second. The details are
+              below.
+            </p>
+          </section>
+        )}
+      </section>
+
+      {pair ? (
+        <Compare {...pair} round={round} />
+      ) : (
+        <ByteMap
+          trace={trace}
+          index={index}
+          onChoose={(i) => {
+            setPlaying(false);
+            setIndex(i);
+            player.current?.scrollIntoView({ block: "center" });
+          }}
+        />
+      )}
+    </>
   );
 }
 
 /** Shows a path in the 3D graph until the component goes away. */
-function useGraph3D({ path, second, step }: GraphView) {
+function useGraph3D(view: GraphView | null) {
   useEffect(() => {
-    live.graph = { path, second, step };
-  }, [path, second, step]);
+    live.graph = view;
+  });
   useEffect(
     () => () => {
       live.graph = null;
@@ -129,8 +188,7 @@ function useGraph3D({ path, second, step }: GraphView) {
 }
 
 /** On phones the 3D graph stays in view while the player is on screen. */
-function usePinnedStage() {
-  const section = useRef<HTMLElement>(null);
+function usePinnedStage(section: React.RefObject<HTMLElement | null>) {
   useEffect(() => {
     if (!section.current) return;
     const observer = new IntersectionObserver(([e]) => useStage.setState({ pinned: e.isIntersecting }), {
@@ -141,31 +199,35 @@ function usePinnedStage() {
       observer.disconnect();
       useStage.setState({ pinned: false });
     };
-  }, []);
-  return section;
+  }, [section]);
 }
 
-function Player({ trace }: { trace: Trace }) {
-  const [index, setIndex] = useState(0);
-  const [playing, setPlaying] = useState(false);
+function Player({ section, trace, index, setIndex, playing, setPlaying }: {
+  section: React.RefObject<HTMLElement | null>;
+  trace: Trace;
+  index: number;
+  setIndex: (i: number) => void;
+  playing: boolean;
+  setPlaying: (on: boolean) => void;
+}) {
   const [speed, setSpeed] = useState<number>(1);
   const last = trace.steps.length - 1;
   const { round, step, bytes } = trace.steps[index];
   const before = index ? trace.steps[index - 1].bytes : trace.start;
   const info = STEP_INFO[step];
-  const shownRound = Math.min(round, ROUNDS - 1);
-  const flat = useStage((s) => s.failed || !s.ready);
-  const section = usePinnedStage();
-  useGraph3D({ path: trace.paths[shownRound], step });
+  const path = trace.paths[Math.min(round, ROUNDS - 1)];
+  const at = step === "VERNAM" ? 6 : step === "VIC" ? -1 : path.indexOf(step);
+  usePinnedStage(section);
 
+  const advance = useEffectEvent(() => {
+    if (index < last) setIndex(index + 1);
+    if (index + 1 >= last) setPlaying(false);
+  });
   useEffect(() => {
     if (!playing) return;
-    const timer = setTimeout(() => {
-      if (index < last) setIndex(index + 1);
-      if (index + 1 >= last) setPlaying(false);
-    }, STEP_MS / speed);
+    const timer = setTimeout(advance, STEP_MS / speed);
     return () => clearTimeout(timer);
-  }, [playing, index, last, speed]);
+  }, [playing, index, speed]);
 
   const go = (to: number) => {
     setPlaying(false);
@@ -173,58 +235,62 @@ function Player({ trace }: { trace: Trace }) {
   };
 
   return (
-    <section ref={section} aria-label="Path player" className="mt-10 space-y-6">
-      {flat ? (
-        <GraphSvg
-          path={trace.paths[shownRound]}
-          active={step}
-          title={`Round ${shownRound + 1} path: ${trace.paths[shownRound].join(", ")}`}
+    <section ref={section} aria-label="Path player" className={styles.deck}>
+      <div className={styles.deckRow}>
+        <Button
+          look="primary"
+          className="min-w-28"
+          onClick={() => {
+            if (index === last) setIndex(0);
+            setPlaying(!playing);
+          }}
+        >
+          {playing ? "Pause" : "Play"}
+        </Button>
+        <Button disabled={index === 0} onClick={() => go(index - 1)}>
+          Previous
+        </Button>
+        <Button disabled={index === last} onClick={() => go(index + 1)}>
+          Next
+        </Button>
+      </div>
+      <input
+        type="range"
+        className={styles.scrub}
+        min={1}
+        max={last + 1}
+        value={index + 1}
+        aria-label="Step"
+        aria-valuetext={`${index + 1}, ${info.name}`}
+        onChange={(e) => go(Number(e.target.value) - 1)}
+      />
+      <div className={styles.deckPair}>
+        <Segmented
+          showLegend
+          legend="Round"
+          options={ROUND_OPTIONS}
+          value={round < ROUNDS ? round : -1}
+          onChange={(r) => go(trace.steps.findIndex((s) => s.round === r))}
         />
-      ) : (
-        <p className="font-mono text-hot">
-          Round {shownRound + 1} path: {trace.paths[shownRound].join(" → ")}
+        <Segmented showLegend legend="Speed" options={SPEEDS} value={speed} onChange={setSpeed} />
+      </div>
+      <div className="cut p-5 sm:p-6" aria-live={playing ? "off" : "polite"}>
+        <p className="mb-3 text-[15px]">
+          Step {index + 1} of {last + 1}
+          {round < ROUNDS ? `, round ${round + 1}` : ", after the last round"}
         </p>
-      )}
-      <div className="space-y-6">
-        <div className="flex flex-wrap gap-3">
-          <Button
-            look="primary"
-            className="min-w-28"
-            onClick={() => {
-              if (index === last) setIndex(0);
-              setPlaying(!playing);
-            }}
-          >
-            {playing ? "Pause" : "Play"}
-          </Button>
-          <Button disabled={index === 0} onClick={() => go(index - 1)}>
-            Previous
-          </Button>
-          <Button disabled={index === last} onClick={() => go(index + 1)}>
-            Next
-          </Button>
-        </div>
-        <div className="grid gap-5 xs:grid-cols-2">
-          <Segmented
-            showLegend
-            legend="Round"
-            options={ROUND_OPTIONS}
-            value={round < ROUNDS ? round : -1}
-            onChange={(r) => go(trace.steps.findIndex((s) => s.round === r))}
-          />
-          <Segmented showLegend legend="Speed" options={SPEEDS} value={speed} onChange={setSpeed} />
-        </div>
-        <div className="cut space-y-4 p-5" aria-live={playing ? "off" : "polite"}>
-          <p className="tech">
-            Step {index + 1} of {last + 1}
-            {round < ROUNDS ? `, round ${round + 1}` : ", after the last round"}
-          </p>
-          <div>
-            <h2 className="title-md">
-              {info.name} <span className="text-hot">from {info.source}</span>
-            </h2>
-            <p className="mt-1 text-soft">{info.does}</p>
-          </div>
+        <ol className={styles.route} aria-label={`Path: ${path.map((n) => CIPHER_NAME[n]).join(", ")}`}>
+          {path.map((node, i) => (
+            <li key={node} data-done={i < at || undefined} data-now={i === at || undefined}>
+              <b>{node}</b>
+            </li>
+          ))}
+        </ol>
+        <h2 className="title-md">
+          {info.name} <span className="text-hot">from {info.source}</span>
+        </h2>
+        <p className="mt-1 mb-4 min-h-[3.2em]">{info.does}</p>
+        <div className="space-y-4">
           <HexBytes label={bytes.length === 32 ? "Before (first 32 bytes, hex)" : "Before (hex)"} bytes={before} />
           <HexBytes label="After, with changed bytes marked" bytes={bytes} compare={before} />
         </div>
@@ -233,33 +299,43 @@ function Player({ trace }: { trace: Trace }) {
   );
 }
 
-function Compare({ traces, names }: { traces: Trace[]; names: string[] }) {
-  const [round, setRound] = useState(0);
-  useGraph3D({ path: traces[0].paths[round], second: traces[1].paths[round] });
+/** Counts the bits that differ between two results of the same length. */
+function changedBits(a: Uint8Array, b: Uint8Array) {
+  let n = 0;
+  a.forEach((v, i) => {
+    for (let x = v ^ b[i]; x; x &= x - 1) n++;
+  });
+  return n;
+}
+
+function Compare({ traces, names, round }: Result & { round: number }) {
   const same = traces[0].paths.filter((p, i) => p.join() === traces[1].paths[i].join()).length;
+  const [a, b] = traces.map((t) => t.steps[t.steps.length - 1].bytes);
+  const bits = changedBits(a, b);
   return (
-    <section aria-label="Comparison" className="mt-10">
-      <div className="mb-6 max-w-xs">
-        <Segmented showLegend legend="Round" options={ROUND_OPTIONS} value={round} onChange={setRound} />
+    <section aria-label="Comparison" className={styles.band}>
+      <div className={styles.head}>
+        <h2 className="title-xl">
+          {names[0] === names[1] ? "The same password gives the same path" : "Two passwords, two different journeys"}
+        </h2>
+        <p>
+          {names[0] === names[1]
+            ? "With the same salt and the same password, every path and every byte is equal. That is why real messages get a new random salt."
+            : `${same === 0 ? "All four rounds use a different path." : `${same} of 4 rounds happen to use the same path, but the subkeys inside each node are still different.`} The results differ in ${bits} of ${a.length * 8} bits.`}
+        </p>
       </div>
-      <p className="mb-6 text-sm text-soft">
-        In the 3D graph, the copper path belongs to the first password and the white path to the second.
-      </p>
-      <div className="grid gap-10 md:grid-cols-2">
+      <div className={styles.versus}>
         {traces.map((trace, i) => (
-          <div key={i} className="min-w-0 space-y-4">
-            <h2 className="font-mono text-hot wrap-anywhere">{names[i]}</h2>
-            <GraphSvg path={trace.paths[round]} title={`Path for ${names[i]}: ${trace.paths[round].join(", ")}`} />
+          <div key={i} style={{ "--ink": i ? "var(--color-paper)" : "var(--color-hot)" } as React.CSSProperties}>
+            <h3>{names[i]}</h3>
+            <GraphSvg path={trace.paths[round]} white={i === 1} title={`Path for ${names[i]} in round ${round + 1}: ${trace.paths[round].join(", ")}`} />
             <Paths paths={trace.paths} />
-            <HexBytes label="Result bytes (hex)" bytes={trace.steps[trace.steps.length - 1].bytes} />
+            <div className="mt-6">
+              <HexBytes label={i ? "Result (hex), with different bytes marked" : "Result (hex)"} bytes={i ? b : a} compare={i ? a : undefined} />
+            </div>
           </div>
         ))}
       </div>
-      <p className="mt-6 text-soft">
-        {same === 0
-          ? "All four rounds use a different path."
-          : `${same} of 4 rounds happen to use the same path. The subkeys inside each node are still different unless the passwords match.`}
-      </p>
     </section>
   );
 }

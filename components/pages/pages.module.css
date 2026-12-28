@@ -1,0 +1,950 @@
+/* Graph, Lab and How it works. The same edge, bands and panels as the Home page. */
+.bench,
+.band {
+  --edge: clamp(20px, 4.5vw, 72px);
+  position: relative;
+  color: var(--color-soft);
+  font-size: 17px;
+  line-height: 1.6;
+}
+.bench {
+  padding: 5.5rem var(--edge) 72px;
+}
+.band {
+  padding: clamp(72px, 9vw, 128px) var(--edge);
+  background: var(--color-mid);
+}
+.dark {
+  background: var(--color-low);
+}
+.bench h1,
+.band h2,
+.bench h2 {
+  color: var(--color-paper);
+}
+.lead {
+  margin: 18px 0 28px;
+  max-width: 56ch;
+}
+.lead strong {
+  font-weight: 500;
+  color: var(--color-paper);
+}
+.head {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 20px clamp(32px, 6vw, 96px);
+  align-items: end;
+  margin-bottom: 52px;
+}
+.head p {
+  max-width: 60ch;
+}
+
+/* The place of the 3D scene. A drawing stands here until it is ready, and stays without WebGL. */
+.slot {
+  position: relative;
+  height: calc(var(--stage-height) + 1.5rem);
+  margin-inline: calc(var(--edge) * -1);
+}
+.slot > * {
+  position: absolute;
+  inset: 0 0 1.5rem;
+  width: 100%;
+  height: calc(100% - 1.5rem);
+  transition: opacity 0.5s;
+}
+.slot[data-live] > * {
+  opacity: 0;
+}
+@media (min-width: 64rem) {
+  .bench {
+    min-height: 100svh;
+    padding: 120px var(--edge) 96px 54%;
+  }
+  .slot {
+    position: fixed;
+    inset: 76px auto 0 0;
+    width: 54%;
+    height: auto;
+    margin: 0;
+  }
+  .slot > * {
+    inset: 5% 6%;
+    width: 88%;
+    height: 90%;
+  }
+}
+
+/* Graph: the player */
+.route {
+  display: flex;
+  align-items: center;
+  margin: 4px 0 20px;
+}
+.route li {
+  display: flex;
+  flex: 1;
+  align-items: center;
+}
+.route li:last-child {
+  flex: none;
+}
+.route li:not(:last-child)::after {
+  content: "";
+  flex: 1;
+  height: 2px;
+  background: var(--color-line);
+}
+.route li[data-done]:not(:last-child)::after {
+  background: var(--color-hot);
+}
+.route b,
+.hex {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 47px;
+  font: 600 18px/1 var(--font-display);
+  color: var(--color-paper);
+  background: var(--color-edge);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  transition: background-color 0.25s, color 0.25s;
+}
+.route li[data-done] b {
+  box-shadow: inset 0 -4px 0 var(--color-hot);
+}
+.route li[data-now] b {
+  background: var(--color-hot);
+  color: var(--color-ink);
+  box-shadow: none;
+}
+.scrub {
+  width: 100%;
+  height: 28px;
+  margin-top: 4px;
+  accent-color: var(--color-hot);
+  cursor: pointer;
+}
+.deck {
+  display: grid;
+  gap: 20px;
+  margin-top: 36px;
+}
+.deckRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.deckPair {
+  display: grid;
+  gap: 18px;
+}
+@media (min-width: 30rem) {
+  .deckPair {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Graph: what every step did to the bytes */
+.rounds {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 40px clamp(20px, 2.4vw, 40px);
+}
+.rounds h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-bottom: 10px;
+  font: 600 20px/1.3 var(--font-display);
+  color: var(--color-paper);
+  border-bottom: 1px solid var(--color-line);
+}
+.strip {
+  display: block;
+  width: 100%;
+  padding: 9px 10px 11px;
+  text-align: left;
+  cursor: pointer;
+  border-bottom: 1px solid var(--color-edge);
+  transition: background-color 0.2s;
+}
+.strip > span:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.strip b {
+  font-weight: 500;
+  color: var(--color-paper);
+}
+.strip:hover {
+  background: #1b1d2066;
+}
+.strip[aria-pressed="true"] {
+  background: var(--color-low);
+  box-shadow: inset 3px 0 0 var(--color-hot);
+}
+.cells {
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  gap: 2px;
+}
+.cells i {
+  aspect-ratio: 1;
+  background: var(--color-hot);
+}
+.scale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-top: 36px;
+  font-size: 15px;
+}
+.scale .cells {
+  width: 224px;
+  padding: 3px;
+  background: var(--color-low);
+}
+.onDark {
+  background: var(--color-low);
+  padding: 3px;
+}
+
+/* Graph: 336 ways */
+.sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 24px clamp(20px, 4vw, 64px);
+  margin: 48px 0 64px;
+  font-family: var(--font-display);
+}
+.sum div {
+  min-width: 0;
+}
+.sum b {
+  display: block;
+  font-size: clamp(64px, 11vw, 168px);
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  color: var(--color-paper);
+}
+.sum div:last-child b {
+  color: var(--color-hot);
+}
+.sum span {
+  display: block;
+  margin-top: 14px;
+  font: 400 16px/1.45 var(--font-plex), sans-serif;
+  max-width: 24ch;
+}
+.sum em {
+  font: 600 clamp(32px, 5vw, 72px) / 1.6 var(--font-display);
+  color: var(--color-line);
+}
+.nodes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 36px clamp(24px, 4vw, 64px);
+}
+.nodes li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 18px;
+}
+.nodes h3 {
+  font: 600 20px/1.3 var(--font-display);
+  color: var(--color-paper);
+}
+.nodes p {
+  font-size: 16px;
+}
+.pairs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  margin-top: 64px;
+  background: var(--color-alarm);
+  border: 1px solid var(--color-alarm);
+}
+.pairs > div {
+  padding: 26px 28px;
+  background: var(--color-low);
+}
+.pairs h3 {
+  margin-bottom: 6px;
+  font: 600 20px/1.3 var(--font-display);
+  color: var(--color-paper);
+}
+.pairs h3 span {
+  color: #ff6b6b;
+}
+
+/* Graph: two passwords */
+.versus {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px clamp(28px, 5vw, 88px);
+}
+.versus > div {
+  min-width: 0;
+}
+.versus h3 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+  font: 400 clamp(20px, 2.2vw, 30px) / 1.3 var(--font-mono);
+  color: var(--color-paper);
+  overflow-wrap: anywhere;
+}
+.versus h3::before {
+  content: "";
+  flex: none;
+  width: 34px;
+  height: 4px;
+  background: var(--ink);
+}
+.versus svg {
+  max-width: 520px;
+  margin: 0 auto 24px;
+}
+
+/* Lab */
+.list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 20px;
+  margin-top: 16px;
+}
+.list button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 56px;
+  padding: 5px 0;
+  text-align: left;
+  line-height: 1.25;
+  color: var(--color-soft);
+  cursor: pointer;
+  border-bottom: 1px solid var(--color-edge);
+  transition: color 0.2s, border-color 0.2s;
+}
+.list .hex {
+  width: 37px;
+  height: 42px;
+  font-size: 15px;
+}
+.list small {
+  display: block;
+  font-size: 13.5px;
+}
+.list button:hover,
+.list button[aria-pressed="true"] {
+  color: var(--color-paper);
+  border-color: var(--color-hot);
+}
+.list button[aria-pressed="true"] .hex {
+  background: var(--color-hot);
+  color: var(--color-ink);
+}
+.toolTop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  gap: 24px;
+  align-items: center;
+}
+.demo {
+  padding: 10px 8px;
+  background: var(--color-low);
+  border: 1px solid var(--color-edge);
+}
+.steps {
+  counter-reset: step;
+  display: grid;
+  gap: 22px;
+}
+.steps > li {
+  position: relative;
+  min-width: 0;
+  padding-left: 46px;
+  counter-increment: step;
+}
+.steps > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -2px;
+  width: 30px;
+  font: 600 14px/34px var(--font-display);
+  text-align: center;
+  color: var(--color-ink);
+  background: var(--color-hot);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+.facts {
+  display: grid;
+  gap: 1px;
+  margin-top: 28px;
+  background: var(--color-edge);
+  border: 1px solid var(--color-edge);
+}
+.facts > div {
+  padding: 18px 20px;
+  background: var(--color-low);
+}
+.facts dt {
+  margin-bottom: 4px;
+  font: 600 17px/1.3 var(--font-display);
+  color: var(--color-paper);
+}
+.facts dd {
+  font-size: 16px;
+}
+@media (min-width: 34rem) {
+  .facts {
+    grid-template-columns: 1fr 1fr;
+  }
+  .facts > div:first-child {
+    grid-column: 1 / -1;
+  }
+}
+.counts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px clamp(28px, 5vw, 80px);
+}
+.counts h3 {
+  font: 600 20px/1.3 var(--font-display);
+  color: var(--color-paper);
+}
+.counts p {
+  max-width: 54ch;
+  font-size: 16px;
+}
+.counts svg {
+  width: 100%;
+  margin-top: 14px;
+  overflow: visible;
+}
+.counts text {
+  font: 400 12px var(--font-mono);
+  fill: var(--color-soft);
+}
+.counts text[data-on] {
+  fill: var(--color-paper);
+  stroke: var(--color-mid);
+  stroke-width: 4px;
+  paint-order: stroke;
+}
+.countBar {
+  fill: var(--color-soft);
+  transition: fill 0.15s;
+}
+.countBar[data-on] {
+  fill: var(--color-hot);
+}
+.fate {
+  border-top: 1px solid var(--color-line);
+}
+.fate > li {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 4fr) minmax(0, 3fr) minmax(0, 6fr);
+  align-items: center;
+  gap: 8px 24px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--color-edge);
+}
+.fate b {
+  font: 600 20px/1.3 var(--font-display);
+  color: var(--color-paper);
+}
+.fate b small {
+  display: block;
+  font: 400 14px var(--font-plex), sans-serif;
+  color: var(--color-soft);
+}
+.fate li[data-used] .hex {
+  background: var(--color-hot);
+  color: var(--color-ink);
+}
+
+/* How it works: the camera moves over the robot while the steps pass */
+.tour {
+  position: relative;
+  background: var(--color-mid);
+}
+.tourView {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  background: radial-gradient(70% 80% at 60% 45%, var(--color-hi), var(--color-mid) 55%, var(--color-low) 100%);
+}
+.tourView canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tour > ol,
+.tour > .opening {
+  position: relative;
+}
+.opening {
+  margin-top: -100svh;
+}
+.stop,
+.opening {
+  --edge: clamp(20px, 4.5vw, 72px);
+  display: flex;
+  align-items: center;
+  min-height: 100svh;
+  padding: 110px var(--edge) 72px;
+  color: var(--color-soft);
+  font-size: 17px;
+  line-height: 1.6;
+  background: linear-gradient(90deg, var(--color-low) 0, #1b1d20f5 38%, #1b1d2099 49%, transparent 60%);
+}
+.stop[data-side="right"] {
+  justify-content: flex-end;
+  background: linear-gradient(270deg, var(--color-low) 0, #1b1d20f5 38%, #1b1d2099 49%, transparent 60%);
+}
+.stop > div,
+.opening > div {
+  width: min(560px, 41vw);
+}
+.stop h2,
+.opening h1 {
+  color: var(--color-paper);
+}
+.stop h2 + p,
+.opening h1 + p {
+  margin-top: 16px;
+}
+.part {
+  display: inline-block;
+  margin-bottom: 14px;
+  padding: 5px 16px 5px 12px;
+  font: 600 15px/1.4 var(--font-display);
+  color: var(--color-ink);
+  background: var(--color-hot);
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
+}
+.exhibit {
+  margin-top: 28px;
+}
+.crop {
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(circle, var(--color-hi), var(--color-mid) 85%);
+}
+.crop img {
+  position: absolute;
+  max-width: none;
+}
+/* Still version: every step has its own large picture. */
+.stop .crop,
+.opening .crop {
+  display: none;
+}
+.tour[data-still] .tourView {
+  display: none;
+}
+.tour[data-still] .opening {
+  margin-top: 0;
+}
+.tour[data-still] :is(.stop, .opening) {
+  min-height: min(100svh, 860px);
+  gap: clamp(32px, 5vw, 88px);
+  background: var(--color-low);
+}
+.tour[data-still] :is(.stop, .opening) .crop {
+  display: block;
+  flex: 1;
+  align-self: stretch;
+  width: auto;
+  min-height: 420px;
+}
+.tour[data-still] .stop[data-side="right"] .crop {
+  order: -1;
+}
+.keys {
+  display: grid;
+  gap: 8px;
+}
+.keys > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 16px;
+  background: var(--color-mid);
+  border-left: 3px solid var(--color-line);
+}
+.keys > li[data-hot] {
+  border-color: var(--color-hot);
+}
+.keys b {
+  display: block;
+  font: 600 17px/1.35 var(--font-display);
+  color: var(--color-paper);
+}
+.keys span {
+  font-size: 15px;
+  text-align: right;
+}
+.bytes {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 3px;
+  margin-top: 12px;
+  font: 400 15px/1 var(--font-mono);
+  text-align: center;
+}
+.bytes span {
+  padding: 8px 0;
+  color: var(--color-paper);
+  background: var(--color-mid);
+}
+.bytes span[data-hot] {
+  color: var(--color-hot);
+  background: #ff7a1a26;
+}
+.bytes span[data-dim] {
+  color: var(--color-soft);
+}
+.field {
+  width: 100%;
+  padding: 12px 14px;
+  font: 400 16px var(--font-plex), sans-serif;
+  color: var(--color-paper);
+  background: var(--color-low);
+  border: 1px solid var(--color-line);
+}
+.field:focus {
+  border-color: var(--color-hot);
+  outline: 0;
+}
+.small {
+  margin-top: 10px;
+  font-size: 15px;
+}
+.four {
+  border-top: 1px solid var(--color-line);
+}
+.four li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--color-edge);
+}
+.four li > span:last-child {
+  display: flex;
+  gap: 5px;
+}
+.four .hex {
+  width: 34px;
+  height: 38px;
+  font-size: 15px;
+}
+.four li:first-child .hex {
+  background: var(--color-hot);
+  color: var(--color-ink);
+}
+
+/* How it works: the format */
+.format {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 40px clamp(32px, 5vw, 88px);
+  align-items: start;
+}
+.format > :first-child button {
+  display: grid;
+  grid-template-columns: 74px 1fr auto;
+  gap: 14px;
+  align-items: baseline;
+  width: 100%;
+  padding: 13px 14px;
+  text-align: left;
+  font-size: 16px;
+  line-height: 1.4;
+  cursor: pointer;
+  border-bottom: 1px solid var(--color-edge);
+  transition: background-color 0.2s;
+}
+.format > :first-child button b {
+  font: 400 16px var(--font-mono);
+  color: var(--color-paper);
+}
+.format > :first-child button:hover {
+  background: #ffffff0d;
+}
+.format > :first-child button[aria-pressed="true"] {
+  background: var(--color-low);
+  color: var(--color-paper);
+  box-shadow: inset 3px 0 0 var(--color-hot);
+}
+.dump {
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  gap: 3px;
+  min-height: 230px;
+  align-content: start;
+  padding: 24px;
+  font: 400 clamp(12px, 1.1vw, 16px) / 1 var(--font-mono);
+  text-align: center;
+  background: var(--color-low);
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+}
+.dump span {
+  padding: 8px 0;
+  cursor: default;
+  transition: background-color 0.2s, color 0.2s;
+}
+.dump span[data-on] {
+  color: var(--color-ink);
+  background: var(--color-hot);
+}
+
+/* How it works: tests */
+.tests {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 20px;
+}
+.tests > :first-child {
+  grid-row: 1 / 3;
+}
+.meter {
+  position: relative;
+  height: 74px;
+  margin-top: 26px;
+  border-bottom: 1px solid var(--color-line);
+}
+.meter i {
+  position: absolute;
+  bottom: 0;
+  width: 3px;
+  height: 46px;
+  margin-left: -1.5px;
+  background: var(--color-hot);
+}
+.meter i[data-range] {
+  height: 14px;
+  margin: 0;
+  background: var(--color-hot);
+  opacity: 0.45;
+}
+.meter span {
+  position: absolute;
+  bottom: 52px;
+  font-size: 14px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.ticks {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font: 400 14px var(--font-mono);
+}
+
+/* How it works: sources and limits */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  padding: 0;
+}
+.split > .crop {
+  min-height: 640px;
+}
+.splitText {
+  padding: clamp(64px, 8vw, 112px) var(--edge) clamp(64px, 8vw, 112px) clamp(28px, 5vw, 80px);
+}
+.table {
+  width: 100%;
+  min-width: 33rem;
+  margin-top: 32px;
+  text-align: left;
+}
+.table th {
+  padding: 8px 16px 8px 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-paper);
+  border-bottom: 1px solid var(--color-hot);
+}
+.table td {
+  padding: 11px 16px 11px 0;
+  border-bottom: 1px solid var(--color-edge);
+}
+.table td:first-child {
+  color: var(--color-paper);
+}
+.limits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 36px clamp(28px, 4vw, 64px);
+  margin-top: 44px;
+}
+.limits h3 {
+  margin-bottom: 6px;
+  font: 600 20px/1.3 var(--font-display);
+  color: var(--color-paper);
+}
+.honest {
+  display: grid;
+  grid-template-columns: minmax(0, 8fr) minmax(0, 5fr);
+  gap: 56px clamp(40px, 6vw, 104px);
+}
+.link {
+  color: var(--color-hot);
+  text-decoration: underline;
+  text-decoration-color: #ff7a1a66;
+  text-underline-offset: 4px;
+}
+.link:hover {
+  text-decoration-color: var(--color-hot);
+}
+
+@media (max-width: 1100px) {
+  .rounds {
+    grid-template-columns: 1fr 1fr;
+  }
+  .toolTop {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .demo {
+    max-width: 300px;
+  }
+}
+@media (max-width: 900px) {
+  .head,
+  .nodes,
+  .versus,
+  .counts,
+  .format,
+  .tests,
+  .split,
+  .honest,
+  .pairs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .head {
+    margin-bottom: 36px;
+  }
+  .tests > :first-child {
+    grid-row: auto;
+  }
+  .split > .crop {
+    min-height: 340px;
+  }
+  .splitText {
+    padding: 56px 20px;
+  }
+  .fate > li {
+    grid-template-columns: 44px 1fr;
+  }
+  .fate > li > :nth-child(n + 3) {
+    grid-column: 2;
+  }
+  .dump {
+    grid-template-columns: repeat(8, 1fr);
+    padding: 16px;
+    font-size: 14px;
+  }
+  .format > :first-child button {
+    grid-template-columns: 62px 1fr;
+  }
+  .format > :first-child button span:last-child {
+    grid-column: 2;
+  }
+  /* Phones: a large picture above every step, from the first paint. */
+  .tourView {
+    display: none;
+  }
+  .opening,
+  .tour[data-still] .opening {
+    margin-top: 0;
+  }
+  .tour :is(.stop, .opening),
+  .tour .stop[data-side="right"],
+  .tour[data-still] :is(.stop, .opening) {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 0;
+    min-height: 0;
+    padding: 40px 20px 0;
+    background: var(--color-low);
+    font-size: 16px;
+  }
+  .tour .opening,
+  .tour[data-still] .opening {
+    padding-top: 96px;
+  }
+  .tour :is(.stop, .opening) .crop,
+  .tour[data-still] :is(.stop, .opening) .crop,
+  .tour[data-still] .stop[data-side="right"] .crop {
+    display: block;
+    order: -1;
+    flex: none;
+    width: auto;
+    height: 320px;
+    min-height: 0;
+  }
+  .tour :is(.stop, .opening) > div:not(.crop) {
+    width: auto;
+    padding: 28px 0;
+  }
+}
+@media (max-width: 560px) {
+  .rounds,
+  .list,
+  .limits {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .route b {
+    width: 36px;
+    height: 41px;
+    font-size: 16px;
+  }
+  .table {
+    min-width: 0;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  .table :is(th, td) {
+    padding-right: 10px;
+  }
+  .sum {
+    display: grid;
+    gap: 14px;
+  }
+  .sum em {
+    line-height: 1;
+  }
+  .sum span {
+    max-width: none;
+    margin-top: 6px;
+  }
+  .keys > li {
+    display: block;
+  }
+  .keys span {
+    text-align: left;
+  }
+}

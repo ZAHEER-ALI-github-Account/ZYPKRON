@@ -39,22 +39,24 @@ export type Mechanism = PartGeometry[];
 
 export function buildLab() {
   const rim = build((a) => {
-    const oct = (points: Point[]) => lathe(points, 8, 0.3).rotateY(Math.PI / 8).applyMatrix4(facing);
-    a.add("armour", oct([[0.33, -0.12], [0.41, -0.1], [0.425, -0.08], [0.425, 0.05], [0.41, 0.07], [0.372, 0.07], [0.36, 0.055], [0.36, -0.06]]));
-    a.add("dark", oct([[0.365, -0.055], [0, -0.055]]), oct([[0, -0.13], [0.33, -0.12]]));
-    a.add("copper", oct([[0.4275, -0.02], [0.4315, -0.016], [0.4315, -0.004], [0.4275, 0]]));
-    a.add("satin", box(0.2, 0.09, 0.05).translate(0, -0.425, 0.015));
-    for (let i = 0; i < 8; i++) {
-      a.add("copper", new THREE.CylinderGeometry(0.0095, 0.0095, 0.008, 18).applyMatrix4(facing).translate(0.392, 0, 0.066).rotateZ(((i + 0.5) / 8) * Math.PI * 2));
+    // The same hexagon as the robot's chest, with flat sides at the top and bottom.
+    const hex = (points: Point[]) => lathe(points, 6, 0.3).rotateY(Math.PI / 6).applyMatrix4(facing);
+    a.add("armour", hex([[0.38, -0.12], [0.455, -0.1], [0.478, -0.078], [0.478, 0.046], [0.46, 0.07], [0.424, 0.07], [0.41, 0.054], [0.41, -0.06]]));
+    a.add("dark", hex([[0.415, -0.055], [0, -0.055]]), hex([[0, -0.13], [0.38, -0.12]]));
+    a.add("satin", hex([[0.4785, -0.046], [0.485, -0.04], [0.485, -0.004], [0.4785, 0.002]]));
+    a.add("glow", hex([[0.4475, 0.0702], [0.4475, 0.0735], [0.4415, 0.0735], [0.4415, 0.0702]]));
+    a.add("satin", box(0.2, 0.09, 0.05).translate(0, -0.425, 0.028));
+    for (let i = 0; i < 6; i++) {
+      a.add("copper", new THREE.CylinderGeometry(0.0085, 0.0085, 0.01, 18).applyMatrix4(facing).translate(0.4425, 0, 0.073).rotateZ((i / 6) * Math.PI * 2));
     }
   });
   /** One half of the shutter that covers the mechanism. */
   const shutter = build((a) => {
-    const s = 0.335;
-    const c = s * Math.tan(Math.PI / 8);
-    a.add("satin", plate(flat, [[0.004, -s], [c, -s], [s, -c], [s, c], [c, s], [0.004, s]], { depth: 0.022, bevel: 0.007, round: 0.01, closed: true, maxEdge: 1 }));
-    a.add("armour", plate(flat, [[0.05, -0.24], [0.12, -0.24], [0.25, -0.11], [0.25, 0.11], [0.12, 0.24], [0.05, 0.24]], { depth: 0.016, bevel: 0.006, round: 0.014, lift: 0.02, maxEdge: 1 }));
-    a.add("copper", track([[0.022, -0.27], [0.022, 0.27]], 0.006, 0.006).translate(0, 0, 0.021));
+    const s = 0.4;
+    const h = s * Math.cos(Math.PI / 6);
+    a.add("satin", plate(flat, [[0.004, -h], [s / 2, -h], [s, 0], [s / 2, h], [0.004, h]], { depth: 0.022, bevel: 0.007, round: 0.01, closed: true, maxEdge: 1 }));
+    a.add("armour", plate(flat, [[0.05, -0.27], [0.15, -0.27], [0.305, 0], [0.15, 0.27], [0.05, 0.27]], { depth: 0.016, bevel: 0.006, round: 0.014, lift: 0.02, maxEdge: 1 }));
+    a.add("glow", track([[0.024, -0.29], [0.024, 0.29]], 0.004, 0.005).translate(0, 0, 0.021));
   });
 
   const mechanisms: Record<string, Mechanism> = {

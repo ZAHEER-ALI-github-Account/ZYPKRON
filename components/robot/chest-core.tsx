@@ -6,8 +6,10 @@ import { use, useEffect, useEffectEvent, useMemo, useRef, useState, type RefObje
 import * as THREE from "three";
 import { Core, type CorePose } from "@/components/three/core";
 import { loadCore } from "@/components/three/load-geometry";
-import { createMaterials, type Materials } from "@/components/three/materials";
+import { lightShaders } from "@/components/three/light-shaders";
+import { createSteel } from "@/components/three/materials";
 import { live } from "@/components/three/stage-store";
+import { warmUp } from "@/components/three/warm-up";
 import type { Moment } from "@/lib/sequence";
 import { HEXAGON, HEX_CENTRE, hexNow, type RobotLight, type Tint } from "./renderer";
 
@@ -56,23 +58,6 @@ function drawCore({ camera, gl, size, advance }: RootState, box: HTMLElement, sc
   advance(now);
 }
 
-/** Dark steel instead of the warmer metals of the other scenes. Only the light is orange. */
-function chestMaterials(): Materials {
-  const m = createMaterials();
-  const tone = (name: "armour" | "satin" | "copper" | "dark", color: string, roughness: number, metalness: number) => {
-    const material = m[name] as THREE.MeshStandardMaterial;
-    material.color.set(color);
-    material.roughness = roughness;
-    material.metalness = metalness;
-  };
-  tone("satin", "#62676e", 0.5, 0.88);
-  tone("copper", "#9a9fa5", 0.3, 0.95);
-  tone("armour", "#565a60", 0.42, 0.85);
-  tone("dark", "#26292d", 0.55, 0.7);
-  m.glow.color.set("#ff7a1a");
-  return m;
-}
-
 /** The lip of the opening and the dark space behind it, cut to the shape of the hexagon in the picture. */
 function wellGeometry() {
   const outline = HEXAGON.map(([x, y]) => [(x - HEX_CENTRE[0]) / UNIT, (y - HEX_CENTRE[1]) / UNIT]);
@@ -105,7 +90,8 @@ function Scene({ drive, box, onCreated }: { drive: RefObject<ChestDrive>; box: R
   const get = useThree((s) => s.get);
   const created = useEffectEvent(onCreated);
   const geometry = use(loadCore());
-  const [materials] = useState(chestMaterials);
+  use(lightShaders(get().gl));
+  const [materials] = useState(createSteel);
   const { well, line } = useMemo(() => wellGeometry(), []);
   const [lineLight] = useState(() => new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false }));
   const [wall] = useState(() => new THREE.MeshStandardMaterial({ color: "#3b3f45", metalness: 1, roughness: 0.5, side: THREE.DoubleSide, vertexColors: true }));
@@ -113,9 +99,8 @@ function Scene({ drive, box, onCreated }: { drive: RefObject<ChestDrive>; box: R
 
   useEffect(() => {
     let gone = false;
-    const { gl, scene, camera } = get();
-    // The first visit has to build the shaders. The browser does that beside the page, so nothing freezes.
-    void gl.compileAsync(scene, camera).then(() => {
+    // The first visit has to build the shaders. That happens in small parts, so nothing freezes.
+    void warmUp(get(), get().scene, () => gone).then(() => {
       if (gone) return;
       created((light, screen, now) => {
         if (!box.current) return;

@@ -113,22 +113,39 @@ export const hexNow = (s: RobotLight): [number, number] => [
   HEX_CENTRE[1] + s.y * s.sway * 0.018 * (CHEST_DEPTH - 0.35) - Math.sin(s.t * 0.9) * 0.0012 * CHEST_DEPTH,
 ];
 
+/** A timer as well, because a hidden tab has no frames. */
+const nextFrame = () =>
+  new Promise<void>((done) => {
+    const timer = setTimeout(done, 100);
+    requestAnimationFrame(() => {
+      clearTimeout(timer);
+      done();
+    });
+  });
+
 /** Resolves to null without WebGL, so that the caller shows the still picture. */
 export async function createRobot(canvas: HTMLCanvasElement, small: boolean, maxDpr = small ? 1.25 : 1.75): Promise<Robot | null> {
   const gl = canvas.getContext("webgl", { premultipliedAlpha: true, alpha: true, antialias: true });
   if (!gl) return null;
-  const shader = (type: number, source: string) => {
+  // Text first: the robot starts after the page has been painted once.
+  await nextFrame();
+  await nextFrame();
+  const program = gl.createProgram();
+  const shaders = [[gl.VERTEX_SHADER, VERTEX] as const, [gl.FRAGMENT_SHADER, FRAGMENT] as const].map(([type, source]) => {
     const s = gl.createShader(type)!;
     gl.shaderSource(s, source);
     gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? "Shader error");
+    gl.attachShader(program, s);
     return s;
-  };
-  const program = gl.createProgram();
-  gl.attachShader(program, shader(gl.VERTEX_SHADER, VERTEX));
-  gl.attachShader(program, shader(gl.FRAGMENT_SHADER, FRAGMENT));
+  });
   gl.bindAttribLocation(program, 0, "p");
   gl.linkProgram(program);
+  // The browser builds the shader beside the page. Asking for the result too early would block everything.
+  const parallel = gl.getExtension("KHR_parallel_shader_compile");
+  while (parallel && !gl.isContextLost() && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) await nextFrame();
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    throw new Error(shaders.map((s) => gl.getShaderInfoLog(s)).join("\n") || "Shader error");
+  }
   gl.useProgram(program);
   const buffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
@@ -139,14 +156,16 @@ export async function createRobot(canvas: HTMLCanvasElement, small: boolean, max
   const files = { robot: small ? "robot-1024.webp" : "robot.webp", glow: "glow.webp", bloom: "bloom.png", depth: "depth.png" };
   const textures = await Promise.all(
     Object.entries(files).map(async ([name, file], unit) => {
-      const image = new Image();
-      image.src = `/robot/${file}`;
-      await image.decode();
+      const response = await fetch(`/robot/${file}`);
+      if (!response.ok) throw new Error(`Missing picture: ${file}`);
+      // Unpacks the picture beside the page. Already turned over, because WebGL counts from the bottom.
+      const image = await createImageBitmap(await response.blob(), { imageOrientation: "flipY", premultiplyAlpha: "none" });
       const texture = gl.createTexture();
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+      image.close();
       gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       for (const wrap of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, wrap, gl.CLAMP_TO_EDGE);

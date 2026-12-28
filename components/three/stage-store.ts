@@ -39,6 +39,8 @@ export const useStage = create<StageStore>(() => ({
 }));
 
 export interface GraphView {
+  /** 0 to 3. */
+  round: number;
   path: Path;
   /** A second path to compare with. */
   second?: Path;
@@ -55,6 +57,8 @@ export const live = {
   /** Development only: the picture scripts stop the animation at this second. */
   hold: null as number | null,
   graph: null as GraphView | null,
+  /** Scenes whose shaders are ready. */
+  warm: { graph: false, lab: false },
   /** 3 is the best. Particles are halved below 2. */
   quality: 3,
 };

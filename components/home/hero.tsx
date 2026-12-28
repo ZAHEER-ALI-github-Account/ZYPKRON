@@ -67,8 +67,8 @@ export function Hero() {
 
   return (
     <section ref={root} className={styles.hero} data-phase={phase} aria-labelledby="hero-title">
-      <link rel="preload" as="image" href="/robot/robot.webp" media="(min-width: 900px)" fetchPriority="high" />
-      <link rel="preload" as="image" href="/robot/robot-1024.webp" media="(max-width: 899.98px)" fetchPriority="high" />
+      <link rel="preload" as="fetch" crossOrigin="anonymous" href="/robot/robot.webp" media="(min-width: 900px)" fetchPriority="high" />
+      <link rel="preload" as="fetch" crossOrigin="anonymous" href="/robot/robot-1024.webp" media="(max-width: 899.98px)" fetchPriority="high" />
       <RobotCanvas className={styles.robot} onFrame={onFrame} onReady={onReady} />
       <div className={styles.shade} />
       <div ref={copy} className={`${styles.copy} ${styles.ui}`}>

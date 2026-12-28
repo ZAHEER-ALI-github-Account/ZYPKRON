@@ -10,14 +10,17 @@ import { studio } from "./stage-store";
 interface Shot {
   position: [number, number, number];
   target: [number, number, number];
-  /** Moves the picture to the right (+) or left (-), as a share of the canvas width. */
-  shift: number;
+  /** The width that must fit, in 3D units. */
+  room: number;
   fov: number;
 }
 
+/** On wide screens the 3D scene has this share of the window, on the left. The page styles use the same number. */
+const SLOT = 0.54;
+
 const SHOT: Record<SceneName, Shot> = {
-  graph: { position: [0.2, 0.25, 7.9], target: [0, 0.02, 0], shift: -0.285, fov: 28 },
-  lab: { position: [0, 1.1, 9.8], target: [0, -0.02, 0.4], shift: -0.285, fov: 28 },
+  graph: { position: [0.15, 0.3, 6.9], target: [0, 0.12, 0], room: 3.1, fov: 28 },
+  lab: { position: [0, 2.5, 8.7], target: [0, 0.05, 0.4], room: 3.9, fov: 28 },
 };
 
 export function CameraRig({ reduced }: { reduced: boolean }) {
@@ -32,12 +35,15 @@ export function CameraRig({ reduced }: { reduced: boolean }) {
     const shot = SHOT[scene];
     // A phone or tablet shows the scene in its own area above the text, so nothing is shifted.
     const stacked = window.innerWidth < 1024;
-    let zoom = stacked ? 0.76 : 1;
-    if (stacked && size.width / size.height < 1) zoom *= 1 / Math.min(1, size.width / size.height + 0.12);
+    const distance = shot.position[2] - shot.target[2];
+    const tall = 2 * distance * Math.tan((shot.fov * Math.PI) / 360);
+    const wide = (tall * size.width * (stacked ? 1 : SLOT)) / Math.max(1, size.height);
+    // Everything stays inside the free space, however narrow it is.
+    const zoom = Math.max(stacked ? 0.94 : 1, shot.room / wide);
     const goal = {
       position: new THREE.Vector3(...shot.target).lerp(new THREE.Vector3(...shot.position), zoom),
       target: new THREE.Vector3(...shot.target),
-      shift: stacked ? 0 : shot.shift,
+      shift: stacked ? 0 : (SLOT - 1) / 2,
       fov: shot.fov,
     };
     if (studio.view) {

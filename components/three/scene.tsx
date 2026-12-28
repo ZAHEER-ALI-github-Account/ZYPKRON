@@ -1,29 +1,35 @@
 "use client";
 
 import { PerformanceMonitor } from "@react-three/drei";
-import { Canvas, useFrame } from "@react-three/fiber";
-import { Bloom, EffectComposer, ToneMapping } from "@react-three/postprocessing";
-import { ToneMappingMode } from "postprocessing";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { usePathname } from "next/navigation";
-import { Suspense, use, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, use, useEffect, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { CameraRig } from "./camera-rig";
 import { GraphScene } from "./graph-scene";
 import { LabScene } from "./lab-scene";
-import { loadCore } from "./load-geometry";
+import { lightShaders } from "./light-shaders";
 import { sceneOf } from "./scenes";
 import { live, studio, useStage } from "./stage-store";
 import { StudioLight } from "./studio-light";
 
-/** Tells the page that the 3D scene is on screen, and saves half of the shadow work on weaker graphics chips. */
+const Effects = lazy(() => import("./effects"));
+
+/** Saves half of the shadow work on weaker graphics chips. */
 function FrameKeeper({ halfShadows }: { halfShadows: boolean }) {
   const frames = useRef(0);
   useFrame(({ gl }) => {
-    if (frames.current++ === 2) useStage.setState({ ready: true });
+    frames.current++;
     gl.shadowMap.autoUpdate = !halfShadows;
     gl.shadowMap.needsUpdate = halfShadows && frames.current % 2 === 0;
   });
   return null;
+}
+
+/** Everything inside waits until the lamps can be switched on without a freeze. */
+function Lit({ children }: { children: ReactNode }) {
+  use(lightShaders(useThree((s) => s.gl)));
+  return children;
 }
 
 /** Graphics built into the processor cannot run the full glow effect at a smooth speed. */
@@ -36,7 +42,6 @@ function hasStrongGraphics(gl: THREE.WebGLRenderer) {
 
 /** Quality drops in this order: effects, then shadows, then resolution. */
 export default function Scene({ active, reduced, phone }: { active: boolean; reduced: boolean; phone: boolean }) {
-  const geometry = use(loadCore());
   const scene = sceneOf(usePathname());
   // A scene is built on the first visit and then kept.
   const [visited, setVisited] = useState({ graph: false, lab: false });
@@ -84,14 +89,17 @@ export default function Scene({ active, reduced, phone }: { active: boolean; red
         />
       )}
       <CameraRig reduced={reduced} />
-      <StudioLight shadows={quality > 1} fine={quality > 2} />
-      {visited.graph && <GraphScene geometry={geometry} reduced={reduced} />}
-      <Suspense>{visited.lab && <LabScene reduced={reduced} />}</Suspense>
+      <Suspense>
+        <Lit>
+          <StudioLight shadows={quality > 1} fine={quality > 2} />
+          <Suspense>{visited.graph && <GraphScene reduced={reduced} />}</Suspense>
+          <Suspense>{visited.lab && <LabScene reduced={reduced} />}</Suspense>
+        </Lit>
+      </Suspense>
       {quality > 2 && (
-        <EffectComposer multisampling={4}>
-          <Bloom mipmapBlur luminanceThreshold={0.9} luminanceSmoothing={0.2} intensity={0.6} radius={0.6} />
-          <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-        </EffectComposer>
+        <Suspense>
+          <Effects />
+        </Suspense>
       )}
       <FrameKeeper halfShadows={quality === 2} />
     </Canvas>

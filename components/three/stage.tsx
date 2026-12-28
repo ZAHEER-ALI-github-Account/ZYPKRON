@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { Component, Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useMedia } from "@/components/ui/use-media";
+import { sceneOf } from "./scenes";
 import { live, useStage } from "./stage-store";
 
 const Scene = dynamic(() => import("./scene"), { ssr: false });
@@ -48,6 +49,11 @@ export function Stage() {
   const pinned = useStage((s) => s.pinned);
   const here = pathname === "/visualize" || pathname === "/lab";
 
+  // A scene that was seen before is ready at once. A new one fades in when its first picture is drawn.
+  useEffect(() => {
+    if (here) useStage.setState({ ready: live.warm[sceneOf(pathname)] });
+  }, [here, pathname]);
+
   // Text and forms come first: 3D starts once the page is idle, and only where it is used.
   useEffect(() => {
     if (!here) return;
@@ -85,7 +91,7 @@ export function Stage() {
   }, []);
 
   return (
-    <div ref={box} className="stage" data-page={pathname} data-away={!here || undefined} data-pinned={pinned || undefined} data-ready={ready || failed || undefined}>
+    <div ref={box} className="stage" data-page={pathname} data-away={!here || undefined} data-pinned={pinned || undefined} data-ready={ready || failed || undefined} data-flat={failed || undefined}>
       {!failed && start && (
           <Guard>
             <Suspense>

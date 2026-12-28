@@ -68,3 +68,20 @@ export function createMaterials(): Materials {
     }),
   };
 }
+
+/** Dark steel for the chest core, the graph and the lab. Only the light is orange. */
+export function createSteel(): Materials {
+  const m = createMaterials();
+  const tone = (name: "armour" | "satin" | "copper" | "dark", color: string, roughness: number, metalness: number) => {
+    const material = m[name] as THREE.MeshStandardMaterial;
+    material.color.set(color);
+    material.roughness = roughness;
+    material.metalness = metalness;
+  };
+  tone("satin", "#62676e", 0.5, 0.88);
+  tone("copper", "#9a9fa5", 0.3, 0.95);
+  tone("armour", "#565a60", 0.42, 0.85);
+  tone("dark", "#26292d", 0.55, 0.7);
+  m.glow.color.set("#ff7a1a");
+  return m;
+}
