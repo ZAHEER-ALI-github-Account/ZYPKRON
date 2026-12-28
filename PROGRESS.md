@@ -21,12 +21,13 @@ Spec: `build.md`. Resume from the first unchecked phase.
 - [x] Step 1: theme, fonts, header, robot picture, hero. Approved by the user.
 - [x] Step 2: the full Home page with the chest opening on scroll. Approved by the user.
 - [x] Step 2b: the encrypt, decrypt and denied animation on `/app`. Approved by the user.
-- [x] Step 3: `/visualize`, `/lab` and `/about` in the new design, new social image and README pictures. Waiting for the user's approval.
+- [x] Step 3: `/visualize`, `/lab` and `/about` in the new design, new social image and README pictures. Approved by the user.
 - The three pages share `components/pages/pages.module.css`. `/visualize` and `/lab` use the shared 3D stage (`components/three/`), with flat drawings until it is ready and without WebGL. `/about` moves one camera over the robot picture (`app/about/robot-tour.tsx`). Phones, reduced motion and no WebGL get a still picture for every step.
 - `robot-side.webp` and `robot-back.webp` were not supplied, so `/about` uses only the front picture.
 - First visit: `light-shaders.ts` and `warm-up.ts` build the 3D shaders beside the page, and the robot starts after the text is painted. Measure with `node scripts/freeze.mjs` (production server on 3129). On the charger, the longest block after the text went from about 0.37 s to 0.15 s.
 - Page pictures: `node scripts/pages-full.mjs 1440 http://localhost:3129` (or `1366`, `390`, `360`, with `--reduced` or `--flat`).
-- [ ] Step 4: ask before GitHub and Vercel.
+- [x] Step 3b: final checks. `node scripts/two-browsers.mjs` encrypts in Chrome, decrypts in Edge and the other way round, and looks for leaks and console errors on every page.
+- [ ] Step 4: ask before GitHub and Vercel. Still open: public or private repository, and if the commit email belongs to the GitHub account. `gh` is not installed on this laptop.
 - The core's shaders are compiled in the background (`compileAsync` in `chest-core.tsx`). Before that, the first visit froze for about 3 seconds.
 - On battery, or with other heavy programs open, this laptop is slow. Browser tests then need `npx playwright test --workers=1`, with the same time limits.
 - The chest: `components/robot/renderer.ts` cuts the hexagon of the picture into six plates in the shader. `chest-core.tsx` draws the kept 3D core behind the opening, in a small canvas that follows the hexagon. `components/home/chest-section.tsx` holds the scroll timing. Both are drawn in the same frame, robot first.

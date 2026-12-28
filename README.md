@@ -1,6 +1,6 @@
 # ZYPKRON
 
-ZYPKRON encrypts and decrypts text inside your browser. It uses **GraphLock**, a cipher made for this project: your password chooses the order in which six classical cipher parts run. A 3D robot, ZPK-12, shows the real steps while they happen.
+ZYPKRON encrypts and decrypts text inside your browser. It uses **GraphLock**, a cipher made for this project: your password chooses the order in which six classical cipher parts run. The robot ZPK-12 opens its chest and shows the real steps while they happen.
 
 It is a university Information Security project. **GraphLock is new and has not been reviewed by cryptographers, so do not rely on it alone for real secrets.** An AES-256-GCM layer is on by default.
 
@@ -16,11 +16,11 @@ Z, P and K are the team's initials: **Z**aheer Ali, **P**awan and **K**aran. The
 
 ## Features
 
-- **Encrypt and decrypt** any text up to 100 KB, including Urdu and emoji. Copy, download or open a `.txt` file.
+- **Encrypt and decrypt** any text up to 100 KB, including Urdu and emoji. Copy, download or open a `.txt` file. The result appears after an animation of about 6 seconds, or at once with Skip.
 - **Trace-driven animation.** The robot follows the real path of your message. You can skip it, or turn on instant mode.
 - **Graph view.** Follow a path step by step with the bytes before and after, or compare two passwords.
 - **Cipher lab.** Twelve classical ciphers with keys, steps and known weaknesses.
-- **How it works.** An explanation, the honest limits, and live avalanche, randomness and tamper tests.
+- **How it works.** A tour over the robot, a real message cut into its parts, the honest limits, and live avalanche, randomness and tamper tests.
 - **Private.** There is no backend, database, analytics or account. Messages and passwords are never sent or stored.
 - Works from 360 px wide, by keyboard, with reduced motion, and without WebGL.
 
@@ -98,6 +98,7 @@ npm run typecheck
 npm test            # unit tests: vectors, round trips, tampering, 12 ciphers, animation order
 npm run build
 npm run test:e2e    # browser tests, need Google Chrome and a finished build
+node scripts/two-browsers.mjs   # encrypts in Chrome, decrypts in Edge, looks for leaks (site running on port 3129)
 npm run gate        # lint, unit tests and build together, then browser tests, needs Bash
 ```
 
@@ -107,14 +108,13 @@ npm run gate        # lint, unit tests and build together, then browser tests, n
 
 The site is static and needs no environment variables. In Vercel, choose **Add New Project**, import the repository, keep the Next.js defaults and deploy. Security headers come from `next.config.ts`.
 
-## Robot
+## Robot and AI tools
 
-The ZPK-12 robot concept image was created by the team with AI. The website lights and moves the prepared picture layers in `public/robot/`. The core inside the chest is real 3D, built in code.
-- **Licence:** only add a model that you made or whose licence allows this use, and credit its author here.
+AI tools helped with the design, the robot picture and the code. The ZPK-12 robot picture was made by the team with AI. The website lights and moves the prepared picture layers in `public/robot/`. The core inside the chest is real 3D, built in code.
 
 ## Built with
 
-Next.js, React, TypeScript, Tailwind CSS, Three.js, React Three Fiber, GSAP, Zustand and `@noble/hashes`. AI tools helped with the design and code.
+Next.js, React, TypeScript, Tailwind CSS, Three.js, React Three Fiber, GSAP, Zustand and `@noble/hashes`.
 
 ## Licence
 

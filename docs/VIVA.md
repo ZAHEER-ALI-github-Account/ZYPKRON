@@ -1,18 +1,18 @@
 # ZYPKRON viva guide
 
-Yeh guide simple Roman Urdu mein hai. Pehle demo ki practice karein, phir sawalon ke jawab apne alfaaz mein yaad karein.
+Yeh guide simple Roman Urdu mein hai. Pehle demo ki practice karein (animation takreeban 6 second ki hai, jaldi ho to **Skip** dabayein), phir sawalon ke jawab apne alfaaz mein yaad karein.
 
 ## 2 minute ka demo
 
 | Waqt | Kya karein | Kya bolein |
 |---|---|---|
-| 0:00 | Home page kholein, thora scroll karein | "Yeh ZYPKRON hai. Yeh browser ke andar text ko encrypt karta hai. Humne GraphLock naam ka cipher design kiya hai, jis mein password khud tay karta hai ke cipher ke hisse kis order mein chalenge." |
+| 0:00 | Home page kholein, thora scroll karein | "Assalam o alaikum. Yeh ZYPKRON hai. Yeh browser ke andar text ko encrypt karta hai. Humne GraphLock naam ka cipher design kiya hai, jis mein password khud tay karta hai ke cipher ke hisse kis order mein chalenge." |
 | 0:20 | **Encrypt** page par `سلام 👋 Hello` likhein, password `demo-password-1` dein, **Encrypt** dabayein | "Robot jo raasta dikha raha hai woh is message ka asli raasta hai. Chaar rounds hain, aur har round mein chhe nodes." |
 | 0:50 | **Try decrypting it**, phir **Decrypt** | "Decrypt mein wohi raasta ulta chalta hai. Urdu aur emoji bhi theek wapas aate hain." |
 | 1:05 | Password badal kar **Decrypt** | "Ghalat password par pehle seal check hoti hai. Match na ho to kuch bhi decrypt nahi hota." |
-| 1:20 | **Graph** page, **Compare passwords** | "`karachi123` aur `karachi124` mein sirf aik character ka farq hai, lekin raaste badal gaye." |
-| 1:40 | **Lab** page, Caesar, phir Hill | "Yahan 12 classical ciphers alag alag chalte hain, apni kamzoriyon ke sath." |
-| 1:50 | **How it works**, live tests | "Hum is ko unbreakable nahi kehte. GraphLock naya hai, is liye upar AES-256-GCM bhi lagaya hai." |
+| 1:20 | **Graph** page, **Compare passwords** (yahan sirf demo password likhein) | "`karachi123` aur `karachi124` mein sirf aik character ka farq hai, lekin raaste badal gaye." |
+| 1:40 | **Cipher lab** page, Caesar, phir Hill | "Yahan 12 classical ciphers alag alag chalte hain, apni kamzoriyon ke sath." |
+| 1:50 | **How it works**, live tests | "GraphLock naya hai aur kisi expert ne is ka review nahi kiya, is liye upar AES-256-GCM bhi lagaya hai." |
 
 ## Encryption ke steps
 
@@ -98,7 +98,7 @@ Nahi. Koi backend nahi hai. Sara kaam browser ke Web Worker mein hota hai, aur m
 Aik alag Python version hai (`reference/graphlock_ref.py`). Dono versions ke output test vectors par byte by byte match karte hain. Har header, salt, body aur HMAC byte badal kar bhi test kiya hai ke message reject hota hai.
 
 **Animation asli hai ya sirf video?**
-Real-time 3D hai. Animation encryption ka asli trace parhti hai, aur aik automatic test check karta hai ke order trace wala hi hai.
+Video nahi hai. Robot aik tasveer hai jise website khud roshni aur harkat deti hai, aur us ke seene ke andar ka core real-time 3D hai. Animation encryption ka asli trace parhti hai, aur aik automatic test check karta hai ke order trace wala hi hai.
 
 **Kya AI use hua?**
-Haan. AI tools ne design aur code mein madad ki.
+Haan. AI tools ne design, robot ki tasveer aur code mein madad ki. Kya banana hai aur kaisa dikhna hai, yeh faisle hamare the. Code sahi hai ya nahi, yeh automatic tests check karte hain.
