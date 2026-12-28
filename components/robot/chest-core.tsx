@@ -4,11 +4,14 @@ import { Environment, Lightformer } from "@react-three/drei";
 import { Canvas, useFrame, useThree, type RootState } from "@react-three/fiber";
 import { use, useEffect, useEffectEvent, useMemo, useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
+import { ContextWatch } from "@/components/three/context-watch";
 import { Core, type CorePose } from "@/components/three/core";
 import { loadCore } from "@/components/three/load-geometry";
 import { lightShaders } from "@/components/three/light-shaders";
 import { createSteel } from "@/components/three/materials";
 import { live } from "@/components/three/stage-store";
+import { useFree } from "@/components/three/use-free";
+import { useRecovery } from "@/components/three/use-recovery";
 import { warmUp } from "@/components/three/warm-up";
 import type { Moment } from "@/lib/sequence";
 import { HEXAGON, HEX_CENTRE, hexNow, type RobotLight, type Tint } from "./renderer";
@@ -96,6 +99,8 @@ function Scene({ drive, box, onCreated }: { drive: RefObject<ChestDrive>; box: R
   const [lineLight] = useState(() => new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false }));
   const [wall] = useState(() => new THREE.MeshStandardMaterial({ color: "#3b3f45", metalness: 1, roughness: 0.5, side: THREE.DoubleSide, vertexColors: true }));
   const [target] = useState(() => new THREE.Object3D());
+  const whole = useRef<THREE.Group>(null);
+  useFree(whole);
 
   useEffect(() => {
     let gone = false;
@@ -121,7 +126,7 @@ function Scene({ drive, box, onCreated }: { drive: RefObject<ChestDrive>; box: R
   });
 
   return (
-    <>
+    <group ref={whole}>
       <Environment resolution={256} frames={1} environmentIntensity={2.1}>
         <color attach="background" args={["#040506"]} />
         <Lightformer form="rect" intensity={3} position={[0, 4, 3]} rotation-x={Math.PI / 2.6} scale={[5, 1.6, 1]} />
@@ -153,15 +158,19 @@ function Scene({ drive, box, onCreated }: { drive: RefObject<ChestDrive>; box: R
         ))}
         <Core geometry={geometry} materials={materials} pose={pose} reduced={false} spark={0.013} haze={0.3} moment={(ago) => drive.current.moment(ago)} />
       </group>
-    </>
+    </group>
   );
 }
 
 /** The 3D core behind the robot picture. It only draws when `drawCore` tells it to, right after the robot. */
-export default function ChestCore({ drive, onCreated, size }: {
+export default function ChestCore({ drive, onCreated, onLost, onBreak, size }: {
   drive: RefObject<ChestDrive>;
   /** Gives the page the function that draws one frame, right after the robot. */
   onCreated: (draw: DrawCore) => void;
+  /** Runs when the browser took the 3D away. `onCreated` runs again when it is back. */
+  onLost: () => void;
+  /** Runs when it cannot come back. */
+  onBreak: () => void;
   /** Largest width of the robot picture in CSS pixels. */
   size: number;
 }) {
@@ -169,19 +178,29 @@ export default function ChestCore({ drive, onCreated, size }: {
     // The soft light sprites stand in for the full glow effect here.
     live.quality = 2;
   }, []);
+  const { life, down, lost } = useRecovery(onBreak);
   const box = useRef<HTMLDivElement>(null);
   const side = Math.ceil(size * BOX);
   return (
     <div ref={box} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: side, height: side }}>
-      <Canvas
-        frameloop="never"
-        dpr={[1, 1.5]}
-        shadows="percentage"
-        gl={{ antialias: true, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping }}
-        camera={{ manual: true, position: [0, 0, EYE] }}
-      >
-        <Scene drive={drive} box={box} onCreated={onCreated} />
-      </Canvas>
+      {!down && (
+        <Canvas
+          key={life}
+          frameloop="never"
+          dpr={[1, 1.5]}
+          shadows="percentage"
+          gl={{ antialias: true, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping }}
+          camera={{ manual: true, position: [0, 0, EYE] }}
+        >
+          <ContextWatch
+            onLost={() => {
+              onLost();
+              lost();
+            }}
+          />
+          <Scene drive={drive} box={box} onCreated={onCreated} />
+        </Canvas>
+      )}
     </div>
   );
 }

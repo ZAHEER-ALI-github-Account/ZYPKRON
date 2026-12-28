@@ -22,7 +22,7 @@ class Guard extends Component<{ onBreak: () => void; children: ReactNode }> {
  * The robot with a chest that can open: the picture in front and the 3D core behind it, drawn in the same frame.
  * Used by the Home page scroll and by the encrypt and decrypt animation.
  */
-export function ChestRobot({ kind, className, drive, onFrame, onReady }: {
+export function ChestRobot({ kind, className, drive, onFrame, onReady, onLost }: {
   kind: "robot" | "chest";
   className?: string;
   drive: RefObject<ChestDrive>;
@@ -30,12 +30,15 @@ export function ChestRobot({ kind, className, drive, onFrame, onReady }: {
   onFrame: (frame: Frame) => number | undefined;
   /** Runs once everything can move, or with false if only the still picture is possible. */
   onReady?: (live: boolean) => void;
+  /** Runs when the browser took the robot away for a moment. `onReady` runs again when it is back. */
+  onLost?: () => void;
 }) {
   const [size, setSize] = useState(0);
   const [failed, setFailed] = useState(false);
   const layer = useRef<HTMLDivElement>(null);
   const core = useRef<DrawCore | null>(null);
   const warm = useRef(0);
+  const shut = useRef(false);
 
   function fail() {
     setFailed(true);
@@ -44,6 +47,8 @@ export function ChestRobot({ kind, className, drive, onFrame, onReady }: {
   function frame(f: Frame) {
     const largest = onFrame(f);
     if (largest && largest !== size) setSize(largest);
+    // Without the core there is nothing behind the plates, so they stay shut until it is back.
+    if (shut.current) f.light.slide = 0;
   }
   function drawn({ light, now }: Frame) {
     // When the chest is shut, the last picture of the core must not show behind the robot.
@@ -61,12 +66,36 @@ export function ChestRobot({ kind, className, drive, onFrame, onReady }: {
         <div ref={layer} className={className} style={{ visibility: "hidden" }}>
           {size > 0 && (
             <Guard onBreak={fail}>
-              <ChestCore size={size} drive={drive} onCreated={(draw) => void (core.current = draw)} />
+              <ChestCore
+                size={size}
+                drive={drive}
+                onBreak={fail}
+                onCreated={(draw) => {
+                  core.current = draw;
+                  shut.current = false;
+                }}
+                onLost={() => {
+                  core.current = null;
+                  shut.current = true;
+                }}
+              />
             </Guard>
           )}
         </div>
       )}
-      <RobotCanvas closeUp kind={kind} className={className} onFrame={frame} onDrawn={drawn} onReady={(ok) => !ok && fail()} />
+      <RobotCanvas
+        closeUp
+        kind={kind}
+        className={className}
+        onFrame={frame}
+        onDrawn={drawn}
+        onReady={(ok) => !ok && fail()}
+        onLost={() => {
+          warm.current = 0;
+          if (layer.current) layer.current.style.visibility = "hidden";
+          onLost?.();
+        }}
+      />
     </>
   );
 }

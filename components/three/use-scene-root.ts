@@ -4,11 +4,12 @@ import { useEffect, useRef } from "react";
 import type { Group } from "three";
 import { sceneOf, type SceneName } from "./scenes";
 import { live, useStage } from "./stage-store";
+import { useFree } from "./use-free";
 import { warmUp } from "./warm-up";
 
 /**
  * The root group of a scene. Its shaders are built beside the page before it is shown, so nothing freezes.
- * It is hidden soon after the camera has left, so it costs nothing.
+ * It is hidden soon after the camera has left. Then the scene is removed and its graphics memory is free.
  */
 export function useSceneRoot(name: SceneName) {
   const root = useRef<Group>(null);
@@ -16,6 +17,7 @@ export function useSceneRoot(name: SceneName) {
   const away = useRef(active ? 0 : 10);
   const shown = useRef(0);
   const get = useThree((s) => s.get);
+  useFree(root);
 
   useEffect(() => {
     let gone = false;

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import { CIPHERS } from "../../lib/ciphers";
 
 const NAMES: Record<string, string> = { V: "Vigenere", K: "Keyword", P: "Playfair", H: "Hill", R: "Rail Fence", O: "Route" };

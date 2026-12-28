@@ -1,7 +1,7 @@
 "use client";
 
 import { useFrame } from "@react-three/fiber";
-import { use, useEffect, useMemo, useRef, useState } from "react";
+import { use, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { FORBIDDEN, isAllowed, NODES, type NodeId } from "@/lib/graphlock/graph";
 import { CIPHER_NAME } from "@/lib/steps";
@@ -113,14 +113,6 @@ export function GraphScene({ reduced }: { reduced: boolean }) {
       forbidden: new THREE.MeshBasicMaterial({ color: "#ff4a45", toneMapped: false }),
     };
   }, []);
-  useEffect(
-    () => () =>
-      kit.names.forEach((n) => {
-        n.map?.dispose();
-        n.dispose();
-      }),
-    [kit],
-  );
 
   useFrame(({ size }, rawDelta) => {
     if (!root.current?.visible) return;

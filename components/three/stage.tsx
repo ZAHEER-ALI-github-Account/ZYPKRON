@@ -6,6 +6,7 @@ import { Component, Suspense, useEffect, useRef, useState, useSyncExternalStore,
 import { useMedia } from "@/components/ui/use-media";
 import { sceneOf } from "./scenes";
 import { live, useStage } from "./stage-store";
+import { hasWebGL, useRecovery } from "./use-recovery";
 
 const Scene = dynamic(() => import("./scene"), { ssr: false });
 
@@ -13,16 +14,6 @@ const subscribeVisibility = (notify: () => void) => {
   document.addEventListener("visibilitychange", notify);
   return () => document.removeEventListener("visibilitychange", notify);
 };
-
-function hasWebGL() {
-  try {
-    const gl = document.createElement("canvas").getContext("webgl2");
-    gl?.getExtension("WEBGL_lose_context")?.loseContext();
-    return gl !== null;
-  } catch {
-    return false;
-  }
-}
 
 class Guard extends Component<{ children: ReactNode }> {
   state = { broken: false };
@@ -35,7 +26,7 @@ class Guard extends Component<{ children: ReactNode }> {
   }
 }
 
-/** The one 3D canvas. It stays mounted while the pages change in front of it. */
+/** The one 3D canvas of the Graph and Lab pages. The camera travels between the two. On any other page it is removed. */
 export function Stage() {
   const pathname = usePathname();
   const box = useRef<HTMLDivElement>(null);
@@ -48,6 +39,17 @@ export function Stage() {
   const visible = useSyncExternalStore(subscribeVisibility, () => !document.hidden, () => true);
   const pinned = useStage((s) => s.pinned);
   const here = pathname === "/visualize" || pathname === "/lab";
+  const { life, down, lost } = useRecovery(() => useStage.setState({ failed: true }));
+  const running = !failed && !down && start && here;
+
+  // The flat drawing of the page shows whenever there is no 3D picture.
+  useEffect(() => {
+    if (!running) return;
+    return () => {
+      live.warm = { graph: false, lab: false };
+      useStage.setState({ ready: false });
+    };
+  }, [running, life]);
 
   // A scene that was seen before is ready at once. A new one fades in when its first picture is drawn.
   useEffect(() => {
@@ -92,13 +94,13 @@ export function Stage() {
 
   return (
     <div ref={box} className="stage" data-page={pathname} data-away={!here || undefined} data-pinned={pinned || undefined} data-ready={ready || failed || undefined} data-flat={failed || undefined}>
-      {!failed && start && (
-          <Guard>
-            <Suspense>
-              <Scene active={visible && onScreen && here} reduced={reduced} phone={phone} />
-            </Suspense>
-          </Guard>
-        )}
+      {running && (
+        <Guard key={life}>
+          <Suspense>
+            <Scene active={visible && onScreen} reduced={reduced} phone={phone} onLost={lost} />
+          </Suspense>
+        </Guard>
+      )}
     </div>
   );
 }

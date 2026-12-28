@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 
 /** The result appears at the end of the animation, about 6 seconds after the press. */
 const AFTER_ANIMATION = { timeout: 20_000 };
@@ -50,7 +50,7 @@ test("the graph view steps through and compares passwords", async ({ page }) => 
   await page.goto("/visualize");
   await page.getByRole("button", { name: "Show the path" }).click();
   await expect(page.getByText("Step 1 of 29")).toBeVisible();
-  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.getByText("Step 2 of 29")).toBeVisible();
   await page.getByText("Compare passwords").click();
   await page.getByRole("button", { name: "Compare paths" }).click();

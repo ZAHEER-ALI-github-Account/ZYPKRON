@@ -52,3 +52,6 @@ Spec: `build.md`. Resume from the first unchecked phase.
 ## Waiting for the user
 - Push to GitHub and deploy to Vercel. Both need the user's yes.
 - After deployment: test encrypt, decrypt and wrong password on the live link, on a laptop and a real phone.
+- Fixed after the final checks: the 3D of `/lab` and `/visualize` could disappear in `npm run dev`. `warmUp` hides meshes for a moment, and React's Strict Mode started it twice, so one run stored "hidden" as the normal state. Runs on the same scene can no longer overlap (`components/three/warm-up.ts`).
+- A lost WebGL context now shows the still version and then starts the 3D again (`use-recovery.ts`, 3 tries). The 3D of a page is freed when the page is left (`use-free.ts`).
+- Browser tests fail on every console error (`tests/e2e/test.ts`). `tests/e2e/stage.spec.ts` checks the 3D by its pixels. `E2E_DEV=1 npx playwright test --workers=1` runs the tests against `npm run dev`.

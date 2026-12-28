@@ -74,8 +74,10 @@ export function GraphExplorer() {
     if (id === runId.current) setBusy(false);
   }
 
-  // The page opens with a real example instead of an empty graph.
-  const open = useEffectEvent(() => void calculate("follow"));
+  // The page opens with a real example instead of an empty graph, unless someone was faster.
+  const open = useEffectEvent(() => {
+    if (runId.current === 0) void calculate("follow");
+  });
   useEffect(() => {
     const wait = setTimeout(open, 0);
     return () => clearTimeout(wait);
@@ -158,7 +160,7 @@ export function GraphExplorer() {
       </section>
 
       {pair ? (
-        <Compare {...pair} round={round} />
+        <Compare key={pair.key} traces={pair.traces} names={pair.names} round={round} />
       ) : (
         <ByteMap
           trace={trace}

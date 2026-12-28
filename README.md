@@ -98,6 +98,7 @@ npm run typecheck
 npm test            # unit tests: vectors, round trips, tampering, 12 ciphers, animation order
 npm run build
 npm run test:e2e    # browser tests, need Google Chrome and a finished build
+E2E_DEV=1 npx playwright test --workers=1   # the same tests against the development server, needs Bash
 node scripts/two-browsers.mjs   # encrypts in Chrome, decrypts in Edge, looks for leaks (site running on port 3129)
 npm run gate        # lint, unit tests and build together, then browser tests, needs Bash
 ```

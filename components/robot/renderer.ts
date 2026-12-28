@@ -150,8 +150,6 @@ export async function createRobot(canvas: HTMLCanvasElement, small: boolean, max
   const buffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
   const files = { robot: small ? "robot-1024.webp" : "robot.webp", glow: "glow.webp", bloom: "bloom.png", depth: "depth.png" };
   const textures = await Promise.all(
@@ -187,7 +185,10 @@ export async function createRobot(canvas: HTMLCanvasElement, small: boolean, max
       if (canvas.height !== height) canvas.height = height;
       gl.viewport(0, 0, width, height);
       gl.useProgram(program);
-      // Bound every time, because a second mount of the page shares the same context.
+      // Bound every time. In Strict Mode a second mount shares this context, and the first one takes its own things away.
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
       for (const [name, unit, texture] of textures) {
         gl.activeTexture(gl.TEXTURE0 + unit);
         gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -208,6 +209,8 @@ export async function createRobot(canvas: HTMLCanvasElement, small: boolean, max
       for (const [, , texture] of textures) gl.deleteTexture(texture);
       gl.deleteProgram(program);
       gl.deleteBuffer(buffer);
+      // Browsers allow only a few contexts, so a page that was left gives its own back at once.
+      setTimeout(() => !canvas.isConnected && gl.getExtension("WEBGL_lose_context")?.loseContext());
     },
   };
 }

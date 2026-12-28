@@ -45,6 +45,8 @@ export function Hero() {
   }, []);
 
   function onReady(live: boolean) {
+    // A robot that comes back after a WebGL crash starts dark again.
+    motion.current.done = false;
     if (!live || reduced || sessionStorage.getItem(SEEN)) return finish();
     sessionStorage.setItem(SEEN, "1");
     const textShows = copy.current !== null && Number(getComputedStyle(copy.current).opacity) > 0.05;

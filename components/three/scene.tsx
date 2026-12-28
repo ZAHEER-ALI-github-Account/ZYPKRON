@@ -6,14 +6,18 @@ import { usePathname } from "next/navigation";
 import { lazy, Suspense, use, useEffect, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { CameraRig } from "./camera-rig";
+import { ContextWatch } from "./context-watch";
 import { GraphScene } from "./graph-scene";
 import { LabScene } from "./lab-scene";
 import { lightShaders } from "./light-shaders";
-import { sceneOf } from "./scenes";
+import { sceneOf, type SceneName } from "./scenes";
 import { live, studio, useStage } from "./stage-store";
 import { StudioLight } from "./studio-light";
 
 const Effects = lazy(() => import("./effects"));
+
+/** A little longer than the 1.2 seconds that a scene stays visible after the page has changed. */
+const TRAVEL = 1600;
 
 /** Saves half of the shadow work on weaker graphics chips. */
 function FrameKeeper({ halfShadows }: { halfShadows: boolean }) {
@@ -41,29 +45,24 @@ function hasStrongGraphics(gl: THREE.WebGLRenderer) {
 }
 
 /** Quality drops in this order: effects, then shadows, then resolution. */
-export default function Scene({ active, reduced, phone }: { active: boolean; reduced: boolean; phone: boolean }) {
+export default function Scene({ active, reduced, phone, onLost }: { active: boolean; reduced: boolean; phone: boolean; onLost: () => void }) {
   const scene = sceneOf(usePathname());
-  // A scene is built on the first visit and then kept.
-  const [visited, setVisited] = useState({ graph: false, lab: false });
-  if (!visited[scene]) setVisited({ ...visited, [scene]: true });
+  // The scene that was left stays until the camera has travelled away from it. Then it is removed.
+  const [shown, setShown] = useState<{ now: SceneName; before: SceneName | null }>({ now: scene, before: null });
+  if (shown.now !== scene) setShown({ now: scene, before: shown.now });
+  const has = (name: SceneName) => shown.now === name || shown.before === name;
+  useEffect(() => {
+    if (!shown.before) return;
+    const timer = setTimeout(() => setShown((s) => ({ ...s, before: null })), TRAVEL);
+    return () => clearTimeout(timer);
+  }, [shown]);
   const [quality, setQuality] = useState(2);
   const ready = useStage((s) => s.ready);
   const maxDpr = phone ? 1.25 : 1.75;
-  const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
     live.quality = quality;
   }, [quality]);
-
-  useEffect(() => {
-    if (!canvas) return;
-    const lost = (e: Event) => {
-      e.preventDefault();
-      useStage.setState({ failed: true });
-    };
-    canvas.addEventListener("webglcontextlost", lost);
-    return () => canvas.removeEventListener("webglcontextlost", lost);
-  }, [canvas]);
 
   return (
     <Canvas
@@ -75,10 +74,10 @@ export default function Scene({ active, reduced, phone }: { active: boolean; red
       gl={{ antialias: true, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping }}
       camera={{ fov: 27, near: 0.5, far: 30, position: [1.5, 0, 5] }}
       onCreated={({ gl }) => {
-        setCanvas(gl.domElement);
         if (!phone && hasStrongGraphics(gl)) setQuality(3);
       }}
     >
+      <ContextWatch onLost={onLost} />
       {/* Loading is always uneven, so measuring starts with the first finished picture. */}
       {ready && (
         <PerformanceMonitor
@@ -92,8 +91,8 @@ export default function Scene({ active, reduced, phone }: { active: boolean; red
       <Suspense>
         <Lit>
           <StudioLight shadows={quality > 1} fine={quality > 2} />
-          <Suspense>{visited.graph && <GraphScene reduced={reduced} />}</Suspense>
-          <Suspense>{visited.lab && <LabScene reduced={reduced} />}</Suspense>
+          <Suspense>{has("graph") && <GraphScene reduced={reduced} />}</Suspense>
+          <Suspense>{has("lab") && <LabScene reduced={reduced} />}</Suspense>
         </Lit>
       </Suspense>
       {quality > 2 && (

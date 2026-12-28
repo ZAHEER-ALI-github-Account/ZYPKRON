@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import vectors from "../vectors.json" with { type: "json" };
 
 const [first, second] = vectors.vectors;

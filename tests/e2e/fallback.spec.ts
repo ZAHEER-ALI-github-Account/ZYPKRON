@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 
 /** The result appears at the end of the animation, about 6 seconds after the press. */
 const AFTER_ANIMATION = { timeout: 20_000 };

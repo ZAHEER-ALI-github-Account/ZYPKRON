@@ -1,7 +1,7 @@
 "use client";
 
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import type { CorePose } from "./core";
 import { live } from "./stage-store";
@@ -46,7 +46,6 @@ export function Halo({ pose, position, size, strength }: {
       }),
     [],
   );
-  useEffect(() => () => material.dispose(), [material]);
 
   useFrame(() => {
     if (!mesh.current) return;

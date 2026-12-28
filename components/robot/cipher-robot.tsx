@@ -113,6 +113,8 @@ export function CipherRobot() {
         drive={drive}
         onFrame={onFrame}
         onReady={(ok) => useStage.setState({ robotReady: ok, robotFailed: !ok })}
+        // A message never waits for a robot that is away.
+        onLost={() => useStage.setState({ robotReady: false, robotFailed: true })}
       />
     </div>
   );
