@@ -4,20 +4,25 @@ import type { Loot, Progress } from "./types";
 type Message = { started: true } | { progress: Progress } | { report: Report } | { error: string };
 
 /** A browser can fail to start a worker without an error. After this time, a second one is tried. */
-const START_MS = 10_000;
+const START_MS = 8_000;
 const STUCK = "The background worker did not answer. Please try again.";
 const aborted = () => new DOMException("Stopped", "AbortError");
 
-/** Runs `job` once more if it gives no answer in time, so the page never waits for ever. */
-export async function answerWithin<T>(ms: number, signal: AbortSignal, job: () => Promise<T>): Promise<T> {
-  for (let left = 1; ; left--) {
+/**
+ * Starts `job` a second time if it gives no answer in time, so the page never waits for ever. The first answer counts,
+ * so a slow phone does not lose the work of the first one. After `last` more milliseconds there is an error.
+ */
+export async function answerWithin<T>(ms: number, signal: AbortSignal, job: () => Promise<T>, last = ms * 2.5): Promise<T> {
+  const jobs: Promise<{ value: T }>[] = [];
+  for (const limit of [ms, last]) {
+    jobs.push(job().then((value) => ({ value })));
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const late = new Promise<"late">((resolve) => (timer = setTimeout(resolve, ms, "late")));
-    const answer = await Promise.race([job().then((value) => ({ value })), late]).finally(() => clearTimeout(timer));
+    const late = new Promise<null>((resolve) => (timer = setTimeout(resolve, limit, null)));
+    const answer = await Promise.race([...jobs, late]).finally(() => clearTimeout(timer));
     signal.throwIfAborted();
-    if (answer !== "late") return answer.value;
-    if (left === 0) throw new Error(STUCK);
+    if (answer) return answer.value;
   }
+  throw new Error(STUCK);
 }
 
 /** Runs one attack in its own Web Worker. Only the loot goes in. `signal` ends it early. */

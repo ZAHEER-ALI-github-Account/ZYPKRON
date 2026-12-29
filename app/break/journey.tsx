@@ -44,9 +44,9 @@ const RESULT_TEXT: Record<Outcome, string> = { broken: "Broken", partial: "Partl
 const time = (ms: number) => (ms < 0.1 ? "under 0.1 ms" : ms < 1000 ? `${ms.toFixed(1)} ms` : `${(ms / 1000).toFixed(1)} s`);
 const percent = (share: number) => `${Math.floor(share * 100)}%`;
 const without = <T,>(all: Record<string, T>, id: string) => Object.fromEntries(Object.entries(all).filter(([k]) => k !== id));
-/** Encrypts without AES. Even a slow phone needs only a few seconds for this. */
+/** Encrypts without AES, each time in a fresh worker. This takes 1 to 3 seconds on a laptop. */
 const lockText = async (text: string, password: string, signal: AbortSignal) =>
-  (await answerWithin(20_000, signal, () => graphLock("encrypt", text, password, false))).token;
+  (await answerWithin(8_000, signal, () => graphLock("encrypt", text, password, false))).token;
 /** Time to read a result in "Break all". It is never part of a measured time. */
 const READ_MS = 1500;
 /** How long each step is shown. The attack itself has already finished then, and its time is measured alone. */
