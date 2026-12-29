@@ -102,3 +102,136 @@ Video nahi hai. Robot aik tasveer hai jise website khud roshni aur harkat deti h
 
 **Kya AI use hua?**
 Haan. AI tools ne design, robot ki tasveer aur code mein madad ki. Kya banana hai aur kaisa dikhna hai, yeh faisle hamare the. Code sahi hai ya nahi, yeh automatic tests check karte hain.
+
+## "Break it" page (`/break`) ke sawal
+
+**Demo kaise karun?**
+Page khol kar **Break all** dabayein. Page 12 ciphers ko ek ek karke torta hai, phir wohi attacks GraphLock par chalata hai. Aakhri table mein sab ke nateeje aur waqt hain. Har step parhne ke liye aahista dikhaya jata hai, is liye poore demo ke liye do se teen minute rakhein. Kam waqt ho to sirf ek hexagon dabayein.
+
+**Kya yeh attacks asli hain?**
+Haan. Page ek random key se message encrypt karta hai. Attack ko sirf ciphertext milta hai, aur jahan likha ho wahan message ka maloom hissa. Key attack ko nahi di jati. "What the attacker had" khol kar yeh dekha ja sakta hai. Waqt bhi asli napa hua hai.
+
+**Computer ko kaise pata chalta hai ke jawab English hai?**
+Us ke paas aam chaar harfi groups ki ginti hai, jaise TION aur THER. Jis text mein aise groups zyada hon, us ka score zyada hota hai. Yeh ginti purani public-domain kitabon se bani hai.
+
+**Monoalphabetic ki 26! keys hain, phir bhi kaise toota?**
+Saari keys try nahi karte. Har harf hamesha ek hi harf banta hai, is liye harfon ki ginti chhupti nahi. Attack ginti se pehla andaza lagata hai, phir do do harf badal kar score behtar karta jata hai. Isay hill climbing kehte hain.
+
+**Vigenere kaise toota?**
+Pehle keyword ki lambai nikalte hain. Sahi lambai par columns mein harfon ki ginti English jaisi ho jati hai, isay index of coincidence kehte hain. Phir har column sirf ek Caesar cipher hai.
+
+**Hill kaise toota, aur kab nahi toot-ta?**
+Hill sirf zarb aur jama hai. Message ka thora hissa maloom ho to matrix ki equations hal ho jati hain. Agar maloom blocks ki matrix ka mod 26 inverse na ho, to attack ruk jata hai aur page yeh saaf batata hai. "Bad known text" se yeh dikha sakte hain.
+
+**Playfair poora toota?**
+Nahi. Hamare attack ne sirf woh pairs parhe jo maloom hisse mein aa chuke the. 5x5 square nahi mila, is liye page "Partly read" likhta hai.
+
+**Vernam toot gaya?**
+Sirf tab jab ek key do dafa use hui. Do ciphertexts ka XOR karne se key khatam ho jati hai. Random key ek hi dafa use ho to us lambai ka har message mumkin hai, aur attacker ke paas pakarne ko kuch nahi hota.
+
+**VIC asal mein bhi itna kamzor tha?**
+Nahi. Yeh sirf aasan teaching version hai jis mein key ke digits repeat hote hain. Asli VIC bohat mushkil tha.
+
+**Chhote text par attack fail kyun hota hai?**
+Ginti ke liye kaafi harf chahiye. Do teen lafzon mein kai jawab English jaise lag sakte hain. "Very short text" se yeh dikha sakte hain.
+
+**GraphLock par yeh attacks kyun fail hue?**
+Har attack ki wajah neeche GraphLock wali table mein hai. Yeh security ka saboot nahi, sirf in attacks ka nateeja hai.
+
+**AES band kyun rakha?**
+Taake test sirf GraphLock ka ho. AES on hota to pata na chalta ke attack kis ne roka.
+
+**To kya GraphLock ko koi nahi tor sakta?**
+Hum yeh daawa nahi karte. Hum sirf yeh keh sakte hain ke yeh attacks fail hue. Kisi expert ne GraphLock ka review nahi kiya, aur behtar attacks mumkin hain. Is liye asli use mein AES on rakhein.
+
+**Password guess karne se GraphLock khul gaya, kyun?**
+Demo password `karachi123` aam passwords ki list mein hai. Password mil jaye to koi cipher nahi bacha sakta. PBKDF2 har guess ko slow karta hai, lekin kamzor password phir bhi mil jata hai. Hal lamba password hai jo kisi aur ka na ho.
+
+## Har cipher kyun aur kaise toota
+
+Yeh tarteeb ideas samjhane ke liye hai. Yeh tareekhi tarteeb nahi hai, aur hum yeh nahi kehte ke ek cipher doosre ki wajah se bana.
+
+**1. Caesar**
+- Kaam: har harf ek hi number se aage jata hai.
+- Kamzori: sirf 25 kaam ki keys hain.
+- Kaise toda: 1) har shift try ki 2) har nateeje ko English se mila kar score diya 3) sab se behtar rakha.
+- Agli zaroorat: bohat zyada keys.
+
+**2. ROT-13**
+- Kaam: yeh Caesar hi hai, shift hamesha 13.
+- Kamzori: koi key hai hi nahi.
+- Kaise toda: 1) ROT-13 dobara lagaya 2) message wapas aa gaya.
+- Agli zaroorat: asli khufia key.
+
+**3. Monoalphabetic**
+- Kaam: har harf ka apna badal hota hai.
+- Kamzori: ek harf ka badal hamesha wohi rehta hai, is liye harfon ki ginti nahi chhupti.
+- Kaise toda: 1) harf gine 2) English ki ginti se milaya 3) harf aapas mein badle jab tak text theek na parha gaya.
+- Agli zaroorat: aisi key jo yaad rahe.
+
+**4. Keyword**
+- Kaam: badal wala alphabet ek lafz se banta hai.
+- Kamzori: yaad rakhna aasan hai, lekin harfon ki ginti phir bhi nahi chhupti.
+- Kaise toda: pehle teen steps Monoalphabetic wale, phir 4) mile hue alphabet ke shuru mein keyword dekha.
+- Agli zaroorat: harfon ki ginti chhupana.
+
+**5. Homophonic**
+- Kaam: aam harfon ko kai codes milte hain.
+- Kamzori: har code ka matlab hamesha ek hi harf hai.
+- Kaise toda: 1) ek maloom message liya 2) har code ko us ke harf se milaya 3) usi table se doosra message parha.
+- Agli zaroorat: ek harf ke bajaye joriyon par kaam.
+
+**6. Playfair**
+- Kaam: 5x5 square se harfon ki joriyan badalta hai.
+- Kamzori: ek jori ka nateeja hamesha wohi hota hai, aur ulti jori ka nateeja bhi ulta hota hai.
+- Kaise toda: 1) maloom pehle aadhe hisse se joriyan milayin 2) unhein ulta kiya, muft mein aur joriyan milin 3) message ke baqi hisse mein bhar din. Yeh poora nahi, sirf kuch hissa todna hai.
+- Agli zaroorat: harfon ke poore groups ko milana.
+
+**7. Hill**
+- Kaam: harfon ke groups ko matrix se zarb deta hai.
+- Kamzori: yeh sirf linear algebra hai.
+- Kaise toda: 1) maloom text aur us ka ciphertext liya 2) dono ko matrices mein likha 3) inverse le kar key nikali.
+- Agli zaroorat: har jagah alag tabdeeli.
+
+**8. Vigenere**
+- Kaam: keyword har jagah ko apna shift deta hai.
+- Kamzori: keyword repeat hota hai.
+- Kaise toda: 1) keyword ki mumkin lambaiyan nikalin 2) text ko columns mein baanta 3) har column Caesar ki tarah hal kiya aur behtareen lambai rakhi.
+- Agli zaroorat: aisi key jo repeat na ho.
+
+**9. Vernam**
+- Kaam: message jitni lambi random key ke sath XOR.
+- Kamzori: sirf tab mehfooz jab key random ho aur ek hi dafa use ho.
+- Kaise toda: 1) ek hi key wale do messages liye 2) XOR kiya to key khatam ho gayi 3) maloom lafz har jagah rakh kar text nikala.
+- Agli zaroorat: har message ke liye nayi, mazboot key.
+
+**10. VIC (aasan version)**
+- Kaam: harf digits bante hain, phir key ke digits jama hote hain.
+- Kamzori: is aasan version mein chhoti key repeat hoti hai.
+- Kaise toda: 1) maloom text ko digits mein badla 2) ciphertext mein se ghataya 3) repeat hone wale digits dekhe, wohi key hai.
+- Agli zaroorat: lambi keys.
+
+**11. Rail Fence**
+- Kaam: text zigzag mein likha jata hai.
+- Kamzori: harf sirf jagah badalte hain, aur rails ki ginti ke option kam hain.
+- Kaise toda: 1) 2 se 10 tak har ginti try ki 2) jo parha gaya woh rakha.
+- Agli zaroorat: harf badalna bhi, sirf hilana nahi.
+
+**12. Route**
+- Kaam: grid ko spiral mein parhta hai.
+- Kamzori: harf sirf jagah badalte hain, aur grid ki chaurai ke option kam hain.
+- Kaise toda: 1) grid ko poora bharne wali har chaurai try ki 2) jo parha gaya woh rakha.
+- Agli zaroorat: badalna, hilana aur milana, teeno ek cipher mein.
+
+**GraphLock (AES band)**
+
+| Attack | Yahan kyun fail hua |
+|---|---|
+| Shifts | Koi ek shift use nahi hota, har jagah ka apna shift hai |
+| Harfon ki ginti | Keyed table, mixing, chaar rounds aur keystream ginti ko barabar kar dete hain |
+| Key ki lambai | Koi chhoti key repeat nahi hoti, keystream message jitna lamba hai |
+| Maloom text se hal | Saare steps mil kar linear nahi hain |
+| Wohi password dobara | Naya salt nayi keys banata hai |
+| Badla hua text | HMAC seal usay reject kar deti hai |
+
+Phir bhi mumkin hai: kamzor password ka andaza lagana.

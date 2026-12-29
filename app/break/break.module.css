@@ -1,0 +1,655 @@
+/* Why ciphers fail. The bands and headings come from components/pages/pages.module.css. */
+.stage {
+  --edge: clamp(20px, 4.5vw, 72px);
+  position: relative;
+  padding: 28px var(--edge) 72px;
+  color: var(--color-soft);
+  font-size: 17px;
+  line-height: 1.6;
+}
+.stage :is(h1, h2, h3, h4) {
+  color: var(--color-paper);
+}
+@media (min-width: 64rem) {
+  .stage {
+    width: 54%;
+    min-height: 100svh;
+    padding: 120px 0 96px var(--edge);
+  }
+}
+.stage p {
+  max-width: 62ch;
+}
+
+/* The columns are as wide as their names, so no name is cut. */
+.path {
+  display: grid;
+  grid-template-columns: repeat(7, auto);
+  justify-content: space-between;
+  gap: 14px 4px;
+  max-width: 680px;
+}
+.path button {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 100%;
+  cursor: pointer;
+  color: var(--color-paper);
+}
+.plate {
+  position: relative;
+  width: 46px;
+  font: 600 16px/1 var(--font-display);
+}
+.name {
+  font-size: 14px;
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--color-soft);
+}
+/* Keeps room for the bold name, so nothing moves. */
+.name::after {
+  content: attr(data-name);
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 700;
+}
+.path [aria-current] .name {
+  font-weight: 700;
+  color: var(--color-paper);
+}
+.flaw {
+  min-height: 1.5em;
+  margin-top: 14px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.flaw b {
+  font-weight: 500;
+  color: var(--color-paper);
+}
+.path svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.path svg path:first-child {
+  fill: var(--color-edge);
+  stroke: var(--color-line);
+  stroke-width: 1;
+  transition: fill 0.3s;
+}
+.plate > span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.path [data-mark="open"]:hover svg path:first-child {
+  fill: var(--color-hi);
+}
+.path button[aria-current] svg path:first-child {
+  stroke: var(--color-paper);
+  stroke-width: 3;
+}
+.path [data-mark="broken"] svg path:first-child {
+  fill: var(--color-alarm);
+}
+.path [data-mark="broken"] .plate {
+  color: var(--color-ink);
+}
+.path [data-mark="partial"] svg path:first-child {
+  fill: #7a2422;
+}
+.path [data-mark="held"] svg path:first-child {
+  fill: var(--color-line);
+}
+.path li:last-child [data-mark="held"] svg path:first-child {
+  fill: var(--color-hot);
+}
+.path li:last-child [data-mark="held"] .plate {
+  color: var(--color-ink);
+}
+.path [data-mark="running"] svg path:first-child {
+  stroke: var(--color-alarm);
+  stroke-width: 3;
+}
+.path .crack {
+  fill: none;
+  stroke: var(--color-low);
+  stroke-width: 1.8;
+  stroke-dasharray: 60;
+  animation: crack 0.5s ease-out;
+}
+@keyframes crack {
+  from {
+    stroke-dashoffset: 60;
+  }
+}
+.all {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.all button {
+  flex: none;
+}
+
+.stop {
+  margin-top: 36px;
+}
+.intro {
+  margin-top: 24px;
+  font-size: 16px;
+}
+.intro b {
+  font-weight: 500;
+  color: var(--color-paper);
+}
+/* The same height before, during and after a run, so the blocks below stay in place. */
+.slot {
+  display: grid;
+  align-items: start;
+  min-height: 106px;
+  margin-top: 14px;
+}
+.slot > * {
+  margin-top: 0;
+}
+.idle {
+  font-size: 16px;
+}
+.blocks {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 16px 28px;
+  margin-top: 14px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.blocks section {
+  padding-left: 14px;
+  border-left: 3px solid var(--color-line);
+}
+.blocks [data-weak] {
+  border-color: var(--color-alarm);
+}
+.blocks h3 {
+  margin-bottom: 2px;
+  font: 600 18px/1.3 var(--font-display);
+}
+/* Two columns: works and weakness on the left, the steps and the next idea on the right. */
+.blocks [data-how] {
+  grid-column: 2;
+  grid-row: 1;
+}
+.blocks section:last-child {
+  grid-column: 2;
+}
+.blocks ol {
+  list-style: decimal;
+  padding-left: 1.3em;
+}
+.blocks li {
+  padding: 1px 8px;
+  margin-left: -4px;
+  transition: background-color 0.2s;
+}
+.blocks li::marker {
+  color: var(--color-soft);
+}
+.blocks [data-now],
+.why [data-now] > * {
+  color: var(--color-ink);
+  background: var(--color-hot);
+}
+.why {
+  width: 100%;
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: left;
+}
+.why :is(th, td) {
+  padding: 7px 10px;
+  font-weight: 400;
+  border-bottom: 1px solid var(--color-edge);
+}
+.why thead th {
+  font: 600 16px/1.4 var(--font-display);
+  color: var(--color-paper);
+}
+.why tbody th {
+  width: 38%;
+  font-weight: 500;
+  color: var(--color-paper);
+}
+.possible {
+  margin-top: 12px;
+  font-weight: 500;
+  color: var(--color-paper);
+}
+.fields {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  margin: 24px 0 20px;
+}
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 28px;
+}
+.top button {
+  flex: none;
+}
+.error {
+  margin-top: 16px;
+  color: #ff8a86;
+}
+.meter {
+  display: grid;
+  gap: 6px;
+  margin-top: 20px;
+  font-size: 15px;
+}
+.meter progress {
+  width: 100%;
+  height: 6px;
+  appearance: none;
+  background: var(--color-edge);
+  accent-color: var(--color-alarm);
+}
+.meter progress::-webkit-progress-bar {
+  background: var(--color-edge);
+}
+.meter progress::-webkit-progress-value {
+  background: var(--color-alarm);
+}
+.meter progress::-moz-progress-bar {
+  background: var(--color-alarm);
+}
+.meter b {
+  font: 600 18px/1.3 var(--font-display);
+  color: var(--color-paper);
+}
+.meter code {
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+.result {
+  margin-top: 16px;
+}
+.result > h3,
+.sub {
+  margin: 24px 0 8px;
+  font: 600 20px/1.3 var(--font-display);
+}
+.sub {
+  margin-top: 56px;
+}
+.result > p {
+  margin-top: 12px;
+  font-size: 16px;
+}
+.verdict {
+  display: grid;
+  gap: 6px;
+  margin-top: 20px;
+  padding: 16px 20px;
+  font-size: 16px;
+  background: var(--color-low);
+  border-left: 4px solid var(--color-line);
+}
+.verdict b {
+  font: 700 24px/1.2 var(--font-display);
+  color: var(--color-paper);
+}
+.verdict[data-outcome="broken"] {
+  border-color: var(--color-alarm);
+}
+.verdict[data-outcome="broken"] b {
+  color: #ff6b6b;
+}
+.verdict[data-outcome="held"] {
+  border-color: var(--color-hot);
+}
+.verdict[data-outcome="held"] b {
+  color: var(--color-hot);
+}
+.stage pre {
+  max-height: 210px;
+  overflow: auto;
+  padding: 14px 16px;
+  font: 400 14px/1.6 var(--font-mono);
+  color: var(--color-paper);
+  background: var(--color-low);
+  border: 1px solid var(--color-edge);
+}
+.stage .text,
+.verdict pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.keys,
+.sees {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+  font-size: 15px;
+}
+.keys {
+  grid-template-columns: 1fr 1fr;
+}
+.keys dd,
+.sees dd {
+  max-height: 120px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  font: 400 14px/1.6 var(--font-mono);
+  color: var(--color-paper);
+}
+.stage details {
+  margin-top: 16px;
+  font-size: 15px;
+}
+.stage summary {
+  width: fit-content;
+  padding: 4px 0;
+  color: var(--color-hot);
+  cursor: pointer;
+}
+.evidence {
+  margin-top: 24px;
+  font-size: 15px;
+}
+.evidence h4 {
+  margin-bottom: 8px;
+  font: 600 16px/1.4 var(--font-display);
+}
+.tries {
+  max-height: 260px;
+  overflow: auto;
+  font: 400 14px/1.5 var(--font-mono);
+  background: var(--color-low);
+  border: 1px solid var(--color-edge);
+}
+.tries li {
+  display: flex;
+  gap: 14px;
+  padding: 4px 14px;
+}
+.tries b {
+  flex: none;
+  min-width: 3ch;
+  font-weight: 400;
+}
+.tries span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tries em {
+  flex: none;
+  font-style: normal;
+}
+.tries [data-best] {
+  color: var(--color-ink);
+  background: var(--color-hot);
+}
+.map {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
+  gap: 2px;
+  font: 400 14px/1.4 var(--font-mono);
+  text-align: center;
+}
+.map[data-wide] {
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+}
+.map li {
+  padding: 4px 0;
+  background: var(--color-low);
+}
+.map span,
+.map b {
+  display: block;
+}
+.map b {
+  font-weight: 500;
+  color: var(--color-soft);
+}
+.map [data-known] b {
+  color: var(--color-hot);
+}
+.bars rect {
+  fill: var(--color-line);
+}
+.bars rect[fill="transparent"] {
+  fill: transparent;
+}
+.bars rect[data-on] {
+  fill: var(--color-hot);
+}
+.bars text,
+.charts text {
+  font: 400 13px var(--font-mono);
+  fill: var(--color-soft);
+}
+.next {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: 1px solid var(--color-line);
+}
+.next h3 {
+  font: 600 20px/1.3 var(--font-display);
+}
+.next button {
+  margin-top: 12px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+.trials {
+  margin-top: 32px;
+}
+.trials > li {
+  padding: 20px 0 22px;
+  border-top: 1px solid var(--color-line);
+  font-size: 16px;
+}
+.trials > li > h3 {
+  font: 600 20px/1.3 var(--font-display);
+}
+.trials > li > p {
+  margin-top: 8px;
+}
+.trials .like {
+  font-size: 15px;
+}
+.outcome b {
+  color: var(--color-hot);
+}
+.trials > li:not([data-done="held"]) .outcome b {
+  color: #ff6b6b;
+}
+.charts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 40px clamp(24px, 3vw, 48px);
+  font-size: 16px;
+}
+.charts h3 {
+  margin-bottom: 12px;
+  font: 600 20px/1.3 var(--font-display);
+  color: var(--color-paper);
+}
+.charts .reading {
+  margin: 6px 0 8px;
+  font: 400 14px/1.4 var(--font-mono);
+  color: var(--color-paper);
+}
+.charts text {
+  font-size: 17px;
+}
+.bytes {
+  fill: var(--color-hot);
+}
+.table {
+  width: 100%;
+  font-size: 16px;
+  line-height: 1.4;
+  text-align: left;
+}
+.table :is(th, td) {
+  padding: 13px 20px 13px 0;
+  font-weight: 400;
+  border-bottom: 1px solid var(--color-edge);
+}
+.table thead th {
+  font: 600 16px/1.4 var(--font-display);
+  color: var(--color-soft);
+}
+.table tbody th {
+  font-weight: 500;
+  color: var(--color-paper);
+}
+.table td:last-child {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.res {
+  display: block;
+}
+.after {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 48px;
+}
+.table [data-bad] .res {
+  color: #ff6b6b;
+}
+.table [data-good] .res {
+  color: var(--color-hot);
+}
+
+@media (max-width: 63.99rem) and (min-height: 560px) {
+  .robot.robot {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    height: 36svh;
+    mask-image: linear-gradient(#000 91%, transparent);
+  }
+  .robot.robot > :is(canvas, img) {
+    top: 52px;
+    width: min(100vw, 46svh);
+  }
+  :global(html):has(.robot) {
+    scroll-padding-top: calc(36svh + 1rem);
+  }
+}
+@media (max-width: 63.99rem) {
+  .charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media screen and (max-width: 700px) {
+  .blocks [data-how],
+  .blocks section:last-child {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .path {
+    grid-template-columns: repeat(4, auto);
+  }
+  .name {
+    font-size: 13px;
+  }
+  .blocks,
+  .keys {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .all {
+    flex-wrap: wrap;
+  }
+  .table thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .table :is(tr, th, td) {
+    display: block;
+  }
+  .table tr {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--color-edge);
+  }
+  .table tbody :is(th, td) {
+    padding: 1px 0;
+    border: 0;
+  }
+  .table td[data-label]::before {
+    content: attr(data-label) ": ";
+    color: var(--color-paper);
+  }
+}
+
+/* On paper there is only the summary, in black on white. */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  :global(html):has(.summary),
+  :global(body):has(.summary) {
+    background: #fff;
+  }
+  :global(body):has(.summary) :is(header, footer),
+  .summary .after,
+  .onScreen,
+  .onScreen ~ section:not(.summary) {
+    display: none;
+  }
+  .summary.summary {
+    padding: 0;
+    background: #fff;
+  }
+  .summary.summary * {
+    color: #000 !important;
+  }
+  .summary > div:first-child {
+    display: block;
+    margin-bottom: 5mm;
+    font-size: 10pt;
+    line-height: 1.4;
+  }
+  .table {
+    font-size: 9.5pt;
+  }
+  .table :is(th, td),
+  .table thead th {
+    padding: 1.6mm 3mm 1.6mm 0;
+    font-size: 9.5pt;
+    border-color: #999;
+  }
+  .table tr {
+    break-inside: avoid;
+  }
+  .res {
+    font-weight: 600;
+  }
+}

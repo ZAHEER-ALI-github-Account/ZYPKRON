@@ -4,7 +4,7 @@ import { expect, test, type Page } from "./test";
 /** The result appears at the end of the animation, about 6 seconds after the press. */
 const AFTER_ANIMATION = { timeout: 20_000 };
 
-const PATHS = ["/", "/app", "/visualize", "/lab", "/about"];
+const PATHS = ["/", "/app", "/visualize", "/lab", "/break", "/about"];
 
 async function violations(page: Page) {
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
