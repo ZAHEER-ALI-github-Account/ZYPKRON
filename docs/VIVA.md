@@ -102,3 +102,52 @@ Video nahi hai. Robot aik tasveer hai jise website khud roshni aur harkat deti h
 
 **Kya AI use hua?**
 Haan. AI tools ne design, robot ki tasveer aur code mein madad ki. Kya banana hai aur kaisa dikhna hai, yeh faisle hamare the. Code sahi hai ya nahi, yeh automatic tests check karte hain.
+
+## "Break it" page (`/break`) ke sawal
+
+**Demo kaise karun?**
+Page khol kar **Break all** dabayein. Page 12 ciphers ko ek ek karke torta hai, phir wohi attacks GraphLock par chalata hai. Aakhri table mein sab ke nateeje aur waqt hain. Password wala hissa sab se lamba hai, us ke liye takreeban ek minute rakhein.
+
+**Kya yeh attacks asli hain?**
+Haan. Page ek random key se message encrypt karta hai. Attack ko sirf ciphertext milta hai, aur jahan likha ho wahan message ka maloom hissa. Key attack ko nahi di jati. "What the attacker had" khol kar yeh dekha ja sakta hai. Waqt bhi asli napa hua hai.
+
+**Computer ko kaise pata chalta hai ke jawab English hai?**
+Us ke paas aam chaar harfi groups ki ginti hai, jaise TION aur THER. Jis text mein aise groups zyada hon, us ka score zyada hota hai. Yeh ginti purani public-domain kitabon se bani hai.
+
+**Monoalphabetic ki 26! keys hain, phir bhi kaise toota?**
+Saari keys try nahi karte. Har harf hamesha ek hi harf banta hai, is liye harfon ki ginti chhupti nahi. Attack ginti se pehla andaza lagata hai, phir do do harf badal kar score behtar karta jata hai. Isay hill climbing kehte hain.
+
+**Vigenere kaise toota?**
+Pehle keyword ki lambai nikalte hain. Sahi lambai par columns mein harfon ki ginti English jaisi ho jati hai, isay index of coincidence kehte hain. Phir har column sirf ek Caesar cipher hai.
+
+**Hill kaise toota, aur kab nahi toot-ta?**
+Hill sirf zarb aur jama hai. Message ka thora hissa maloom ho to matrix ki equations hal ho jati hain. Agar maloom blocks ki matrix ka mod 26 inverse na ho, to attack ruk jata hai aur page yeh saaf batata hai. "Bad known text" se yeh dikha sakte hain.
+
+**Playfair poora toota?**
+Nahi. Hamare attack ne sirf woh pairs parhe jo maloom hisse mein aa chuke the. 5x5 square nahi mila, is liye page "Partly read" likhta hai.
+
+**Vernam toot gaya?**
+Sirf tab jab ek key do dafa use hui. Do ciphertexts ka XOR karne se key khatam ho jati hai. Random key ek hi dafa use ho to us lambai ka har message mumkin hai, aur attacker ke paas pakarne ko kuch nahi hota.
+
+**VIC asal mein bhi itna kamzor tha?**
+Nahi. Yeh sirf aasan teaching version hai jis mein key ke digits repeat hote hain. Asli VIC bohat mushkil tha.
+
+**Chhote text par attack fail kyun hota hai?**
+Ginti ke liye kaafi harf chahiye. Do teen lafzon mein kai jawab English jaise lag sakte hain. "Very short text" se yeh dikha sakte hain.
+
+**GraphLock par yeh attacks kyun fail hue?**
+- Shifts: koi ek shift hai hi nahi, password raasta chunta hai.
+- Ginti: mixing aur keystream ke baad bytes ki ginti seedhi ho jati hai.
+- Key length: keystream message jitna lamba hai, is liye repeat nahi hota.
+- Linear solve: Hill ke sath substitution tables hain, aur chaar rounds hain.
+- Wohi password dobara: har message ka naya random salt hai, is liye keys alag hoti hain.
+- Badla hua text: HMAC seal ek bit ki tabdeeli bhi pakar leti hai.
+
+**AES band kyun rakha?**
+Taake test sirf GraphLock ka ho. AES on hota to pata na chalta ke attack kis ne roka.
+
+**To kya GraphLock ko koi nahi tor sakta?**
+Hum yeh daawa nahi karte. Hum sirf yeh keh sakte hain ke yeh attacks fail hue. Kisi expert ne GraphLock ka review nahi kiya, aur behtar attacks mumkin hain. Is liye asli use mein AES on rakhein.
+
+**Password guess karne se GraphLock khul gaya, kyun?**
+Demo password `karachi123` aam passwords ki list mein hai. Password mil jaye to koi cipher nahi bacha sakta. PBKDF2 har guess ko slow karta hai, lekin kamzor password phir bhi mil jata hai. Hal lamba password hai jo kisi aur ka na ho.
