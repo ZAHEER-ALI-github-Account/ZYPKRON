@@ -6,8 +6,9 @@ import pages from "@/components/pages/pages.module.css";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { PasswordInput, TextArea, TextButton, TextInput } from "@/components/ui/field";
 import { CASES, judge, type Outcome, type Prepared, type Values } from "@/lib/attacks/cases";
-import { attack } from "@/lib/attacks/client";
+import { answerWithin, attack } from "@/lib/attacks/client";
 import { PASSWORDS } from "@/lib/attacks/passwords";
+import { resultLine } from "@/lib/attacks/result-line";
 import type { Report } from "@/lib/attacks/run";
 import { OTHER_MESSAGE, TRIAL_MESSAGE, trialLoot, TRIALS, WEAK_PASSWORD } from "@/lib/attacks/trial";
 import type { Progress } from "@/lib/attacks/types";
@@ -31,19 +32,26 @@ interface Guess {
   report: Report;
   opened: boolean;
 }
-type Busy = { id: string; progress: Progress | null } | null;
+/** `step` is the step that is shown at the moment. */
+type Busy = { id: string; progress: Progress | null; step?: number } | null;
 
 const LAST = CASES.length;
 /** The name under the hexagon. The two Monoalphabetic ciphers need different ones. */
 const SHORT = CASES.map(({ cipher }) => (cipher.id === "monoalphabetic-keyword" ? "Keyword" : cipher.name.split(" (")[0]));
 /** Room for the name, the button and the result below the top of a cipher, in pixels. */
-const VIEW = 300;
+const VIEW = 440;
 const RESULT_TEXT: Record<Outcome, string> = { broken: "Broken", partial: "Partly read", held: "Not broken" };
 const time = (ms: number) => (ms < 0.1 ? "under 0.1 ms" : ms < 1000 ? `${ms.toFixed(1)} ms` : `${(ms / 1000).toFixed(1)} s`);
 const percent = (share: number) => `${Math.floor(share * 100)}%`;
 const without = <T,>(all: Record<string, T>, id: string) => Object.fromEntries(Object.entries(all).filter(([k]) => k !== id));
+/** Encrypts without AES. Even a slow phone needs only a few seconds for this. */
+const lockText = async (text: string, password: string, signal: AbortSignal) =>
+  (await answerWithin(20_000, signal, () => graphLock("encrypt", text, password, false))).token;
 /** Time to read a result in "Break all". It is never part of a measured time. */
 const READ_MS = 1500;
+/** How long each step is shown. The attack itself has already finished then, and its time is measured alone. */
+const STEP_MS = 900;
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const wait = (ms: number, signal: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
     const timer = setTimeout(resolve, ms);
@@ -115,9 +123,9 @@ export function Journey({ children }: { children: ReactNode }) {
     flushSync(() => setAt(i));
     const [top, stop] = [path.current!, article.current!];
     const room = innerHeight - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
-    const fits = stop.getBoundingClientRect().top - top.getBoundingClientRect().top + VIEW < room;
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    (fits ? top : stop).scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
+    // The table of GraphLock needs all the room.
+    const fits = i < LAST && stop.getBoundingClientRect().top - top.getBoundingClientRect().top + VIEW < room;
+    (fits ? top : stop).scrollIntoView({ block: "start", behavior: calm() ? "auto" : "smooth" });
   }
 
   async function breakOne(index: number, signal: AbortSignal, input: Values) {
@@ -128,6 +136,10 @@ export function Journey({ children }: { children: ReactNode }) {
     setBusy({ id, progress: null });
     const report = await attack(prepared.attack, prepared.loot, (progress) => setBusy({ id, progress }), signal);
     signal.throwIfAborted();
+    for (let step = 0; step < item.steps.length && !calm(); step++) {
+      setBusy({ id, progress: null, step });
+      await wait(STEP_MS, signal);
+    }
     const verdict = judge(report.text, prepared.truth);
     setResults((r) => ({ ...r, [id]: { prepared, report, ...verdict } }));
     setNews(`${name}: ${RESULT_TEXT[verdict.outcome].toLowerCase()} in ${time(report.ms)}.`);
@@ -140,15 +152,15 @@ export function Journey({ children }: { children: ReactNode }) {
     setGuesses([]);
     setBusy({ id: "graphlock", progress: null });
     // AES is off in all of them. Each call makes its own random salt.
-    const lock = async (text: string) => (await graphLock("encrypt", text, password, false)).token;
+    const lock = (text: string) => lockText(text, password, signal);
     const [token, twin, other] = [await lock(message), await lock(message), await lock(OTHER_MESSAGE)];
-    signal.throwIfAborted();
     const loot = { token, twin, other, password, known: message.slice(0, Math.floor(message.length / 2)), word: message.slice(0, 20) };
-    for (const trial of TRIALS) {
-      setBusy({ id: "graphlock", progress: null });
+    for (const [step, trial] of TRIALS.entries()) {
+      setBusy({ id: "graphlock", progress: null, step });
       const mine = trialLoot(trial, loot);
-      const report = await attack(trial.attack, mine, (progress) => setBusy({ id: "graphlock", progress }), signal);
+      const report = await attack(trial.attack, mine, (progress) => setBusy({ id: "graphlock", progress, step }), signal);
       signal.throwIfAborted();
+      if (!calm()) await wait(STEP_MS, signal);
       const verdict = judge(report.text, message);
       const leaked = (trial.attack === "reusedPassword" || trial.attack === "changedText") && report.text !== "";
       const outcome: Outcome = leaked ? "partial" : verdict.outcome;
@@ -162,8 +174,7 @@ export function Journey({ children }: { children: ReactNode }) {
     setGuesses((g) => g.filter((x) => x.strong !== strong));
     setBusy({ id: "guess", progress: null });
     const secret = strong ? generatePassword() : password;
-    const { token } = await graphLock("encrypt", message, secret, false);
-    signal.throwIfAborted();
+    const token = await lockText(message, secret, signal);
     const report = await attack("commonPasswords", { token }, (progress) => setBusy({ id: "guess", progress }), signal);
     signal.throwIfAborted();
     const opened = report.text === message;
@@ -218,13 +229,13 @@ export function Journey({ children }: { children: ReactNode }) {
   return (
     <>
       {/* On phones the robot stays at the top for as long as this part is on the screen. */}
-      <div>
+      <div className={styles.onScreen}>
       <BreakRobot mood={mood} />
       <div className={styles.stage}>
         <h1 className="title-xl">Why ciphers fail</h1>
         <p className={pages.lead}>
           Twelve ciphers, twelve real attacks. Each one runs in your browser and sees only what an attacker would see, <strong>never the key</strong>. Every
-          weakness led to the next idea, and the last stop is GraphLock.
+          weakness shows what a better idea needs, and the last stop is GraphLock. This order teaches the ideas. It is not the historical order.
         </p>
         <div ref={path}>
           <Path stops={stops} at={at} onPick={breakOnly} />
@@ -232,7 +243,7 @@ export function Journey({ children }: { children: ReactNode }) {
         <div className={styles.all}>
           <Button onClick={tour ? stop : breakAll}>{tour ? "Stop" : "Break all"}</Button>
           <Button onClick={reset}>Reset</Button>
-          <p>Press a hexagon to break only that cipher. Break all goes from 1 to GraphLock, with pauses that are not part of the times.</p>
+          <p>Press a hexagon to break only that cipher. Steps are shown slowly so you can read them. The times are the real attack alone.</p>
         </div>
         <p role="status" className="sr-only">
           {news}
@@ -259,26 +270,47 @@ export function Journey({ children }: { children: ReactNode }) {
           />
         ) : (
           <article ref={article} aria-labelledby="stop-title" className={styles.stop}>
-            <h2 id="stop-title" className="title-xl">
-              GraphLock
-            </h2>
-            <div className={styles.go}>
+            <div className={styles.top}>
+              <h2 id="stop-title" className="title-xl">
+                GraphLock
+              </h2>
               <Button look="primary" onClick={testing ? stop : () => breakOnly(LAST)}>
                 {testing ? "Stop" : trialList.length === TRIALS.length ? "Attack again" : "Attack GraphLock"}
               </Button>
             </div>
-            {error && (
-              <p role="alert" className={styles.error}>
-                {error}
-              </p>
-            )}
-            {busy?.id === "graphlock" && <Meter progress={busy.progress} />}
-            {trialList.length === TRIALS.length && (
-              <div className={styles.verdict} data-outcome={held ? "held" : "broken"}>
-                <b>{held ? "These attacks failed." : "At least one attack found something."}</b>
-                {held && <span>That is a good sign and not a proof. Experts have not reviewed GraphLock, so real use needs AES switched on.</span>}
-              </div>
-            )}
+            <div className={styles.slot}>
+              {error ? (
+                <p role="alert" className={styles.error}>
+                  {error}
+                </p>
+              ) : busy?.id === "graphlock" ? (
+                <Meter progress={busy.progress} step={busy.step === undefined ? "Encrypting three messages" : `Attack ${busy.step + 1} of ${TRIALS.length}: ${TRIALS[busy.step].title}`} />
+              ) : trialList.length === TRIALS.length ? (
+                <div className={styles.verdict} data-outcome={held ? "held" : "broken"}>
+                  <b>{held ? "These attacks failed." : "At least one attack found something."}</b>
+                  {held && <span>That is a good sign and not a proof. Experts have not reviewed GraphLock, so real use needs AES switched on.</span>}
+                </div>
+              ) : (
+                <p className={styles.idle}>Not attacked yet.</p>
+              )}
+            </div>
+            <table className={styles.why}>
+              <thead>
+                <tr>
+                  <th scope="col">Attack tried</th>
+                  <th scope="col">Why it failed here</th>
+                </tr>
+              </thead>
+              <tbody>
+                {TRIALS.map((t, i) => (
+                  <tr key={t.attack} data-now={(busy?.id === "graphlock" && busy.step === i) || undefined}>
+                    <th scope="row">{t.title}</th>
+                    <td>{trials[t.attack] && trials[t.attack].outcome !== "held" ? "It found something this time. See below." : t.why}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className={styles.possible}>Still possible: guessing a weak password.</p>
             <p className={styles.intro}>
               The same ideas, now against our own cipher. AES is switched off, so the attacks meet only GraphLock and the test is fair.
             </p>
@@ -307,6 +339,7 @@ export function Journey({ children }: { children: ReactNode }) {
                 }}
               />
             </fieldset>
+            <h3 className={styles.sub}>What each attack found</h3>
             <ol className={styles.trials}>
               {TRIALS.map((t) => (
                 <TrialItem key={t.attack} trial={t} result={trials[t.attack]} />
@@ -326,7 +359,7 @@ export function Journey({ children }: { children: ReactNode }) {
                 Guess a strong password
               </Button>
             </div>
-            {busy?.id === "guess" && <Meter progress={busy.progress} />}
+            {busy?.id === "guess" && <Meter progress={busy.progress} step="Guessing" />}
             {guesses.map((g) => (
               <div key={String(g.strong)} className={styles.verdict} data-outcome={g.opened ? "broken" : "held"}>
                 <b>{g.opened ? "GraphLock opened." : "This attack failed."}</b>
@@ -354,12 +387,14 @@ export function Journey({ children }: { children: ReactNode }) {
   );
 }
 
-function Meter({ progress }: { progress: Progress | null }) {
+function Meter({ progress, step }: { progress: Progress | null; step: string }) {
   return (
     <div className={styles.meter}>
+      <b>{step}</b>
       <progress aria-label="Attack progress" max={progress?.total ?? 1} value={progress ? progress.done : undefined} />
-      <span>{progress ? `${progress.done} of ${progress.total} ${progress.unit}` : "Starting"}</span>
-      {progress?.text && <code>{progress.text.slice(0, 60)}</code>}
+      <span>
+        {progress && `${progress.done} of ${progress.total} ${progress.unit}`} {progress?.text && <code>{progress.text.slice(0, 40)}</code>}
+      </span>
     </div>
   );
 }
@@ -378,37 +413,67 @@ function Stop({ ref, index, values, onChange, result, busy, locked, error, onBre
 }) {
   const item = CASES[index];
   const { cipher } = item;
+  const step = busy?.id === cipher.id ? busy.step : undefined;
   return (
     <article ref={ref} aria-labelledby="stop-title" className={styles.stop}>
-      <h2 id="stop-title" className="title-xl">
-        {cipher.name}
-      </h2>
-      <div className={styles.go}>
+      <div className={styles.top}>
+        <h2 id="stop-title" className="title-xl">
+          {cipher.name}
+        </h2>
         <Button look="primary" onClick={onBreak}>
           {result ? "Break again" : `Break ${SHORT[index]}`}
         </Button>
       </div>
-      {error && (
-        <p role="alert" className={styles.error}>
-          {error}
-        </p>
-      )}
-      {busy?.id === cipher.id && <Meter progress={busy.progress} />}
+      <div className={styles.slot}>
+        {error ? (
+          <p role="alert" className={styles.error}>
+            {error}
+          </p>
+        ) : step !== undefined ? (
+          <div className={styles.meter}>
+            <b>
+              Step {step + 1} of {item.steps.length}
+            </b>
+            <progress aria-label="Steps shown" max={item.steps.length} value={step + 1} />
+            <span>{item.steps[step]}</span>
+          </div>
+        ) : busy?.id === cipher.id ? (
+          <Meter progress={busy.progress} step="Attacking" />
+        ) : result ? (
+          <Verdict id={cipher.id} result={result} />
+        ) : (
+          <p className={styles.idle}>Not attacked yet.</p>
+        )}
+      </div>
+      <div className={styles.blocks}>
+        <section>
+          <h3>How it works</h3>
+          <p>{item.works}</p>
+        </section>
+        <section data-weak="">
+          <h3>Weakness</h3>
+          <p>{item.weakness}</p>
+        </section>
+        <section data-how="">
+          <h3>How we broke it</h3>
+          <ol>
+            {item.steps.map((text, i) => (
+              <li key={text} data-now={step === i || undefined} aria-current={step === i ? "step" : undefined}>
+                {text}
+              </li>
+            ))}
+          </ol>
+        </section>
+        <section>
+          <h3>What we needed next</h3>
+          <p>{item.next}</p>
+        </section>
+      </div>
       {result && <ResultView result={result} noKey={cipher.id === "rot13"} />}
       <p className={styles.intro}>
-        <b>{item.attack}.</b> {item.method}
+        <b>What it improved.</b> {item.improved}
       </p>
       {cipher.id === "vic" && <p>This is a simplified teaching version. The attack does not work like this against the real VIC cipher.</p>}
-      <dl className={styles.facts}>
-        <div>
-          <dt>What it improved</dt>
-          <dd>{item.improved}</dd>
-        </div>
-        <div data-weak="">
-          <dt>Its weakness</dt>
-          <dd>{item.weakness}</dd>
-        </div>
-      </dl>
       <fieldset disabled={locked} className={styles.fields}>
         {item.fields.map((f, i) => {
           const props = {
@@ -428,26 +493,26 @@ function Stop({ ref, index, values, onChange, result, busy, locked, error, onBre
       </fieldset>
       {result && <HowView result={result} />}
       <div className={styles.next}>
-        <h3>What we needed next</h3>
-        <p>{item.next}</p>
         <Button onClick={onNext}>Next: {SHORT[index + 1] ?? "GraphLock"}</Button>
       </div>
     </article>
   );
 }
 
-function ResultView({ result: { prepared, report, outcome, share }, noKey }: { result: Result; noKey: boolean }) {
+function Verdict({ id, result: { report, outcome, share } }: { id: string; result: Result }) {
   return (
-    <section aria-label="Result of the attack" className={styles.result}>
-      <div className={styles.verdict} data-outcome={outcome === "held" ? "calm" : "broken"}>
-        <b>{RESULT_TEXT[outcome]}</b>
-        <span>
-          {outcome === "held"
-            ? `The attack did not find the message this time. It took ${time(report.ms)}.`
-            : `${percent(share)} of the text is right. The attack took ${time(report.ms)}.`}
-          {report.tried && ` Tried: ${report.tried.done} ${report.tried.unit}.`}
-        </span>
-      </div>
+    <section aria-label="Result of the attack" className={styles.verdict} data-outcome={outcome === "held" ? "calm" : "broken"}>
+      <b>{RESULT_TEXT[outcome]}</b>
+      <span>
+        {outcome === "held" ? "The attack did not find the message this time." : resultLine(id, report, share)} The attack took {time(report.ms)}.
+      </span>
+    </section>
+  );
+}
+
+function ResultView({ result: { prepared, report, outcome }, noKey }: { result: Result; noKey: boolean }) {
+  return (
+    <section aria-label="Recovered message" className={styles.result}>
       <h3>{outcome === "held" ? "What the attack answered" : "Recovered text"}</h3>
       <pre tabIndex={0} aria-label="Recovered text" className={styles.text}>
         {report.text || "Nothing"}
@@ -499,7 +564,7 @@ function TrialItem({ trial, result }: { trial: (typeof TRIALS)[number]; result?:
       <p className={styles.like}>
         {trial.like}. The attacker has: {trial.given.charAt(0).toLowerCase() + trial.given.slice(1)}.
       </p>
-      {result && (
+      {result ? (
         <>
           <p className={styles.outcome}>
             <b>{result.outcome === "held" ? "Failed" : "Found something"}</b> after {time(result.report.ms)}
@@ -511,32 +576,49 @@ function TrialItem({ trial, result }: { trial: (typeof TRIALS)[number]; result?:
             <p key={n}>{n}</p>
           ))}
         </>
+      ) : (
+        <p>Not run yet.</p>
       )}
-      <p className={styles.why}>
-        <b>{trial.part}</b> {trial.why}
-      </p>
     </li>
   );
 }
 
 function Summary({ results, trials, guesses }: { results: Record<string, Result>; trials: Record<string, Result>; guesses: Guess[] }) {
-  const rows = [
-    ...CASES.map(({ cipher, flaw, attack }) => {
+  const all = Object.values(trials);
+  const done = all.length === TRIALS.length;
+  const failed = all.filter((t) => t.outcome === "held").length;
+  const rows: { key: string; name: string; flaw: string; how: string; next: string; text?: string; bad?: boolean; ms?: number }[] = [
+    ...CASES.map(({ cipher, flaw, attack, next }) => {
       const r = results[cipher.id];
-      const text = r && (r.outcome === "partial" ? `Partly read, ${percent(r.share)}` : RESULT_TEXT[r.outcome]);
-      return { key: cipher.id, name: cipher.name, flaw, attack, text, bad: r && r.outcome !== "held", ms: r?.report.ms };
+      return {
+        key: cipher.id,
+        name: cipher.name,
+        flaw,
+        how: attack,
+        next,
+        text: r && (r.outcome === "partial" ? `Partly read, ${percent(r.share)}` : RESULT_TEXT[r.outcome]),
+        bad: r && r.outcome !== "held",
+        ms: r?.report.ms,
+      };
     }),
-    ...TRIALS.map((t) => {
-      const r = trials[t.attack];
-      return { key: t.attack, name: "GraphLock", flaw: "None found here", attack: t.title, text: r && (r.outcome === "held" ? "Attack failed" : "Found something"), bad: r && r.outcome !== "held", ms: r?.report.ms };
-    }),
+    {
+      key: "trials",
+      name: "GraphLock",
+      flaw: "None found in this test",
+      how: "The six attacks above",
+      next: "A review by experts",
+      text: done ? `${failed} of ${TRIALS.length} attacks failed` : undefined,
+      bad: failed < TRIALS.length,
+      ms: done ? all.reduce((sum, t) => sum + t.report.ms, 0) : undefined,
+    },
     ...[false, true].map((strong) => {
       const g = guesses.find((x) => x.strong === strong);
       return {
         key: String(strong),
         name: "GraphLock",
-        flaw: strong ? "None found here" : "A weak password",
-        attack: strong ? "Guess a strong password" : "Guess the demo password",
+        flaw: strong ? "None found in this test" : "A weak password can be guessed",
+        how: strong ? "Guess a strong password" : "Guess the demo password",
+        next: strong ? "A review by experts" : "A strong password",
         text: g && (g.opened ? "Opened" : "Attack failed"),
         bad: g?.opened,
         ms: g?.report.ms,
@@ -544,17 +626,20 @@ function Summary({ results, trials, guesses }: { results: Record<string, Result>
     }),
   ];
   return (
-    <section className={`${pages.band} ${pages.dark}`} aria-labelledby="table-title">
+    <section className={`${pages.band} ${pages.dark} ${styles.summary}`} aria-labelledby="table-title">
       <div className={pages.head}>
         <h2 id="table-title" className="title-xl">
-          All results in one table
+          Summary
         </h2>
-        <p>The rows fill in when you run the attacks above. The times come from your device and from the attack alone.</p>
+        <p>
+          The results fill in when you run the attacks. The times come from your device and from the attack alone. This order teaches the ideas. It is not the
+          historical order.
+        </p>
       </div>
       <table className={styles.table}>
         <thead>
           <tr>
-            {["Cipher", "Weakness", "Attack", "Result", "Time"].map((h) => (
+            {["Cipher", "Weakness", "How it broke", "What we needed next", "Time"].map((h) => (
               <th key={h} scope="col">
                 {h}
               </th>
@@ -563,20 +648,24 @@ function Summary({ results, trials, guesses }: { results: Record<string, Result>
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.key} data-bad={r.bad || undefined} data-good={(r.text && !r.bad) || undefined}>
+            <tr key={r.key} data-bad={(r.text && r.bad) || undefined} data-good={(r.text && !r.bad) || undefined}>
               <th scope="row">{r.name}</th>
               <td data-label="Weakness">{r.flaw}</td>
-              <td data-label="Attack">{r.attack}</td>
-              <td className={styles.res}>{r.text ?? "Not run yet"}</td>
-              <td>{r.ms === undefined ? "" : time(r.ms)}</td>
+              <td data-label="How">
+                {r.how}
+                {r.text && <span className={styles.res}>{r.text}</span>}
+              </td>
+              <td data-label="Next">{r.next}</td>
+              <td>{r.ms === undefined ? "Not run yet" : time(r.ms)}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <div className="mt-12 flex flex-wrap gap-3">
-        <ButtonLink href="/app" look="primary">
-          Encrypt a message
-        </ButtonLink>
+      <div className={styles.after}>
+        <Button look="primary" onClick={() => print()}>
+          Print the summary
+        </Button>
+        <ButtonLink href="/app">Encrypt a message</ButtonLink>
         <ButtonLink href="/lab">Try the ciphers yourself</ButtonLink>
       </div>
     </section>

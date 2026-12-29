@@ -152,23 +152,86 @@
   font-weight: 500;
   color: var(--color-paper);
 }
-.facts {
+/* The same height before, during and after a run, so the blocks below stay in place. */
+.slot {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 24px 32px;
-  margin: 24px 0 28px;
+  align-items: start;
+  min-height: 106px;
+  margin-top: 14px;
+}
+.slot > * {
+  margin-top: 0;
+}
+.idle {
   font-size: 16px;
 }
-.facts > div {
-  padding-left: 16px;
+.blocks {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 16px 28px;
+  margin-top: 14px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.blocks section {
+  padding-left: 14px;
   border-left: 3px solid var(--color-line);
 }
-.facts > [data-weak] {
+.blocks [data-weak] {
   border-color: var(--color-alarm);
 }
-.facts dt {
-  margin-bottom: 4px;
+.blocks h3 {
+  margin-bottom: 2px;
   font: 600 18px/1.3 var(--font-display);
+}
+/* Two columns: works and weakness on the left, the steps and the next idea on the right. */
+.blocks [data-how] {
+  grid-column: 2;
+  grid-row: 1;
+}
+.blocks section:last-child {
+  grid-column: 2;
+}
+.blocks ol {
+  list-style: decimal;
+  padding-left: 1.3em;
+}
+.blocks li {
+  padding: 1px 8px;
+  margin-left: -4px;
+  transition: background-color 0.2s;
+}
+.blocks li::marker {
+  color: var(--color-soft);
+}
+.blocks [data-now],
+.why [data-now] > * {
+  color: var(--color-ink);
+  background: var(--color-hot);
+}
+.why {
+  width: 100%;
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: left;
+}
+.why :is(th, td) {
+  padding: 7px 10px;
+  font-weight: 400;
+  border-bottom: 1px solid var(--color-edge);
+}
+.why thead th {
+  font: 600 16px/1.4 var(--font-display);
+  color: var(--color-paper);
+}
+.why tbody th {
+  width: 38%;
+  font-weight: 500;
+  color: var(--color-paper);
+}
+.possible {
+  margin-top: 12px;
+  font-weight: 500;
   color: var(--color-paper);
 }
 .fields {
@@ -177,8 +240,14 @@
   min-width: 0;
   margin: 24px 0 20px;
 }
-.go {
-  margin-top: 14px;
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 28px;
+}
+.top button {
+  flex: none;
 }
 .error {
   margin-top: 16px;
@@ -205,6 +274,10 @@
 }
 .meter progress::-moz-progress-bar {
   background: var(--color-alarm);
+}
+.meter b {
+  font: 600 18px/1.3 var(--font-display);
+  color: var(--color-paper);
 }
 .meter code {
   overflow: hidden;
@@ -237,7 +310,7 @@
   border-left: 4px solid var(--color-line);
 }
 .verdict b {
-  font: 700 26px/1.2 var(--font-display);
+  font: 700 24px/1.2 var(--font-display);
   color: var(--color-paper);
 }
 .verdict[data-outcome="broken"] {
@@ -414,15 +487,6 @@
 .trials > li:not([data-done="held"]) .outcome b {
   color: #ff6b6b;
 }
-.why b {
-  margin-right: 6px;
-  font-weight: 600;
-  color: var(--color-paper);
-}
-.why b::after {
-  content: ".";
-}
-
 .charts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -468,6 +532,15 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+.res {
+  display: block;
+}
+.after {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 48px;
+}
 .table [data-bad] .res {
   color: #ff6b6b;
 }
@@ -496,14 +569,19 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 700px) {
+@media screen and (max-width: 700px) {
+  .blocks [data-how],
+  .blocks section:last-child {
+    grid-column: auto;
+    grid-row: auto;
+  }
   .path {
     grid-template-columns: repeat(4, auto);
   }
   .name {
     font-size: 13px;
   }
-  .facts,
+  .blocks,
   .keys {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -528,5 +606,50 @@
   .table td[data-label]::before {
     content: attr(data-label) ": ";
     color: var(--color-paper);
+  }
+}
+
+/* On paper there is only the summary, in black on white. */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  :global(html):has(.summary),
+  :global(body):has(.summary) {
+    background: #fff;
+  }
+  :global(body):has(.summary) :is(header, footer),
+  .summary .after,
+  .onScreen,
+  .onScreen ~ section:not(.summary) {
+    display: none;
+  }
+  .summary.summary {
+    padding: 0;
+    background: #fff;
+  }
+  .summary.summary * {
+    color: #000 !important;
+  }
+  .summary > div:first-child {
+    display: block;
+    margin-bottom: 5mm;
+    font-size: 10pt;
+    line-height: 1.4;
+  }
+  .table {
+    font-size: 9.5pt;
+  }
+  .table :is(th, td),
+  .table thead th {
+    padding: 1.6mm 3mm 1.6mm 0;
+    font-size: 9.5pt;
+    border-color: #999;
+  }
+  .table tr {
+    break-inside: avoid;
+  }
+  .res {
+    font-weight: 600;
   }
 }

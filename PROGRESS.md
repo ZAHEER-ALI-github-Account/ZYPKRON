@@ -61,3 +61,5 @@ Spec: `build.md`. Resume from the first unchecked phase.
 - `lib/attacks/english-data.ts` is made by `scripts/english-table.py` from eight public-domain books (counts only, no text).
 - Tests: `tests/unit/attacks.test.ts`, `tests/unit/attacks-graphlock.test.ts` and `tests/e2e/break.spec.ts`. Pictures: `node scripts/break-shots.mjs` (four sizes) with the production server on 3127.
 - A hexagon or its button attacks only that cipher. `start` in `app/break/journey.tsx` always ends the running job first, and every step checks its signal, so nothing old can appear later. Only "Break all" goes through all stops.
+- The attack runs first and is timed alone. After that the page shows its steps for 0.9 seconds each (`STEP_MS` in `journey.tsx`), without this for reduced motion. The texts are in `cases.ts` and `trial.ts`, and the result line in `result-line.ts` uses values of that run only.
+- Twice in about 30 tries, the encryption for the GraphLock test got no answer from its worker. The cause is not known. `answerWithin` and `attack` in `lib/attacks/client.ts` start it once more and then show an error.

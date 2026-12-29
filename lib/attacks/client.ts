@@ -1,19 +1,48 @@
 import type { AttackName, Report } from "./run";
 import type { Loot, Progress } from "./types";
 
-type Message = { progress: Progress } | { report: Report } | { error: string };
+type Message = { started: true } | { progress: Progress } | { report: Report } | { error: string };
+
+/** A browser can fail to start a worker without an error. After this time, a second one is tried. */
+const START_MS = 10_000;
+const STUCK = "The background worker did not answer. Please try again.";
+const aborted = () => new DOMException("Stopped", "AbortError");
+
+/** Runs `job` once more if it gives no answer in time, so the page never waits for ever. */
+export async function answerWithin<T>(ms: number, signal: AbortSignal, job: () => Promise<T>): Promise<T> {
+  for (let left = 1; ; left--) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<"late">((resolve) => (timer = setTimeout(resolve, ms, "late")));
+    const answer = await Promise.race([job().then((value) => ({ value })), late]).finally(() => clearTimeout(timer));
+    signal.throwIfAborted();
+    if (answer !== "late") return answer.value;
+    if (left === 0) throw new Error(STUCK);
+  }
+}
 
 /** Runs one attack in its own Web Worker. Only the loot goes in. `signal` ends it early. */
-export function attack(name: AttackName, loot: Loot, onProgress: (p: Progress) => void, signal?: AbortSignal): Promise<Report> {
+export function attack(name: AttackName, loot: Loot, onProgress: (p: Progress) => void, signal: AbortSignal, again = true): Promise<Report> {
   return new Promise((resolve, reject) => {
+    if (signal.aborted) return reject(aborted());
     const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
-    const end = () => worker.terminate();
-    signal?.addEventListener("abort", () => {
+    const end = () => {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", stop);
+      worker.terminate();
+    };
+    const stop = () => {
       end();
-      reject(new DOMException("Stopped", "AbortError"));
-    });
+      reject(aborted());
+    };
+    const timer = setTimeout(() => {
+      end();
+      if (again) attack(name, loot, onProgress, signal, false).then(resolve, reject);
+      else reject(new Error(STUCK));
+    }, START_MS);
+    signal.addEventListener("abort", stop);
     worker.onmessage = ({ data }: MessageEvent<Message>) => {
-      if (signal?.aborted) return;
+      if (signal.aborted) return;
+      if ("started" in data) return clearTimeout(timer);
       if ("progress" in data) return onProgress(data.progress);
       end();
       if ("report" in data) resolve(data.report);

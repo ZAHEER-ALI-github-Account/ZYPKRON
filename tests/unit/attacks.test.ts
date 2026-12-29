@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { CASES, judge, type Values } from "@/lib/attacks/cases";
 import { runAttack } from "@/lib/attacks/run";
+import { answerWithin } from "@/lib/attacks/client";
+import { resultLine } from "@/lib/attacks/result-line";
 import type { Keys } from "@/lib/ciphers";
 
 const caseOf = (id: string) => CASES.find((c) => c.cipher.id === id)!;
@@ -29,6 +31,7 @@ describe("attacks on fixed samples", () => {
     expect(report.text).toBe(prepared.truth);
     expect(report.key).toBe(found);
     expect(outcome).toBe("broken");
+    if (id !== "rot13") expect(resultLine(id, report, 1)).toContain(found.split(" ").at(-1));
   });
 
   it("monoalphabetic: the text, and every letter of the key that the text uses", async () => {
@@ -57,6 +60,16 @@ describe("attacks on fixed samples", () => {
     const { report, prepared } = await crack("vernam", { key });
     expect([...report.text].every((c, i) => c === "·" || c === prepared.truth[i])).toBe(true);
     expect(report.text).toContain("e old papers and lock t");
+  });
+});
+
+describe("a silent worker", () => {
+  it("is tried once more, and then there is an error instead of endless waiting", async () => {
+    const { signal } = new AbortController();
+    let calls = 0;
+    const silentOnce = () => (++calls === 1 ? new Promise<string>(() => {}) : Promise.resolve("answer"));
+    expect(await answerWithin(20, signal, silentOnce)).toBe("answer");
+    await expect(answerWithin(20, signal, () => new Promise(() => {}))).rejects.toThrow("did not answer");
   });
 });
 

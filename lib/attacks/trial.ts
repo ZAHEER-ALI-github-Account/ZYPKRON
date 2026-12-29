@@ -9,8 +9,6 @@ export interface Trial {
   like: string;
   /** What the attacker gets besides the encrypted text. */
   given: string;
-  /** The part of GraphLock that stops it. */
-  part: string;
   why: string;
   use: readonly string[];
 }
@@ -21,8 +19,7 @@ export const TRIALS: readonly Trial[] = [
     title: "Try all shifts",
     like: "Broke Caesar",
     given: "The encrypted text",
-    part: "Password path",
-    why: "There is no single shift to find. The password chooses a path through six different steps in every round, and each byte gets its own shift inside one of them.",
+    why: "No single shift is used. Every position gets its own.",
     use: ["token"],
   },
   {
@@ -30,8 +27,7 @@ export const TRIALS: readonly Trial[] = [
     title: "Count the bytes",
     like: "Broke both Monoalphabetic ciphers",
     given: "The encrypted text",
-    part: "Mixing",
-    why: "The same letter gives a different byte at each place, because every byte is mixed with its neighbours and then combined with a keystream. The counts turn flat.",
+    why: "A keyed table, mixing, four rounds and a keystream flatten them.",
     use: ["token"],
   },
   {
@@ -39,8 +35,7 @@ export const TRIALS: readonly Trial[] = [
     title: "Look for a key length",
     like: "Broke Vigenere",
     given: "The encrypted text",
-    part: "Keystream",
-    why: "The last step uses a keystream as long as the message, so there is no short key that starts again after a few letters.",
+    why: "There is no short key that repeats. The keystream is as long as the message.",
     use: ["token"],
   },
   {
@@ -48,8 +43,7 @@ export const TRIALS: readonly Trial[] = [
     title: "Known text and a linear solve",
     like: "Broke Hill",
     given: "The encrypted text and the first half of the message",
-    part: "Four rounds",
-    why: "Hill is inside GraphLock too, but between substitution tables, shifts and moves, four times over. One matrix can no longer describe the whole way.",
+    why: "The steps are not linear together. Keyed tables stand between the matrices.",
     use: ["token", "known"],
   },
   {
@@ -57,8 +51,7 @@ export const TRIALS: readonly Trial[] = [
     title: "Use one password three times",
     like: "Broke the reused Vernam key",
     given: "Three encrypted texts with one password, and the first words of a message",
-    part: "Salt",
-    why: "Every message gets 16 new random bytes, the salt. The same password then gives other keys and another path, so nothing cancels out.",
+    why: "A new salt for every message makes new keys.",
     use: ["token", "twin", "other", "word"],
   },
   {
@@ -66,8 +59,7 @@ export const TRIALS: readonly Trial[] = [
     title: "Change one bit on the way",
     like: "None of the twelve notices this",
     given: "The encrypted text. The receiver then opens it with the right password",
-    part: "Seal",
-    why: "An HMAC seal covers the whole text. If one bit is different, the message is refused before anything is decrypted.",
+    why: "The HMAC seal rejects it before anything is decrypted.",
     use: ["token", "password"],
   },
 ];
