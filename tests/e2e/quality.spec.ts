@@ -16,6 +16,8 @@ for (const width of [360, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     for (const path of PATHS) {
       await page.goto(path);
+      // The text of the hero fades in first. Its contrast counts once it is fully there.
+      if (path === "/") await expect(page.locator("#hero-title").locator("..")).toHaveCSS("opacity", "1", { timeout: 15_000 });
       expect(await violations(page), path).toEqual([]);
     }
   });
