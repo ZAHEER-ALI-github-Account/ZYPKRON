@@ -21,18 +21,54 @@
   max-width: 62ch;
 }
 
+/* The columns are as wide as their names, so no name is cut. */
 .path {
   display: grid;
-  grid-template-columns: repeat(13, minmax(0, 1fr));
-  gap: 4px;
-  max-width: 660px;
+  grid-template-columns: repeat(7, auto);
+  justify-content: space-between;
+  gap: 14px 4px;
+  max-width: 680px;
 }
 .path button {
-  position: relative;
-  display: block;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
   width: 100%;
   cursor: pointer;
+  color: var(--color-paper);
+}
+.plate {
+  position: relative;
+  width: 46px;
   font: 600 16px/1 var(--font-display);
+}
+.name {
+  font-size: 14px;
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--color-soft);
+}
+/* Keeps room for the bold name, so nothing moves. */
+.name::after {
+  content: attr(data-name);
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 700;
+}
+.path [aria-current] .name {
+  font-weight: 700;
+  color: var(--color-paper);
+}
+.flaw {
+  min-height: 1.5em;
+  margin-top: 14px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.flaw b {
+  font-weight: 500;
   color: var(--color-paper);
 }
 .path svg {
@@ -46,13 +82,13 @@
   stroke-width: 1;
   transition: fill 0.3s;
 }
-.path span {
+.plate > span {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
 }
-.path button:hover svg path:first-child {
+.path [data-mark="open"]:hover svg path:first-child {
   fill: var(--color-hi);
 }
 .path button[aria-current] svg path:first-child {
@@ -62,7 +98,7 @@
 .path [data-mark="broken"] svg path:first-child {
   fill: var(--color-alarm);
 }
-.path [data-mark="broken"] {
+.path [data-mark="broken"] .plate {
   color: var(--color-ink);
 }
 .path [data-mark="partial"] svg path:first-child {
@@ -74,7 +110,7 @@
 .path li:last-child [data-mark="held"] svg path:first-child {
   fill: var(--color-hot);
 }
-.path li:last-child [data-mark="held"] {
+.path li:last-child [data-mark="held"] .plate {
   color: var(--color-ink);
 }
 .path [data-mark="running"] svg path:first-child {
@@ -96,8 +132,8 @@
 .all {
   display: flex;
   align-items: center;
-  gap: 20px;
-  margin-top: 20px;
+  gap: 12px;
+  margin-top: 14px;
   font-size: 15px;
   line-height: 1.45;
 }
@@ -106,10 +142,15 @@
 }
 
 .stop {
-  margin-top: 56px;
+  margin-top: 36px;
 }
-.stop > h2 + p {
-  margin-top: 16px;
+.intro {
+  margin-top: 24px;
+  font-size: 16px;
+}
+.intro b {
+  font-weight: 500;
+  color: var(--color-paper);
 }
 .facts {
   display: grid;
@@ -137,18 +178,7 @@
   margin: 24px 0 20px;
 }
 .go {
-  display: flex;
-  align-items: flex-start;
-  gap: 20px;
-  font-size: 15px;
-  line-height: 1.5;
-}
-.go button {
-  flex: none;
-}
-.go b {
-  font-weight: 500;
-  color: var(--color-paper);
+  margin-top: 14px;
 }
 .error {
   margin-top: 16px;
@@ -183,7 +213,7 @@
 }
 
 .result {
-  margin-top: 28px;
+  margin-top: 16px;
 }
 .result > h3,
 .sub {
@@ -468,18 +498,17 @@
 }
 @media (max-width: 700px) {
   .path {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 6px;
+    grid-template-columns: repeat(4, auto);
+  }
+  .name {
+    font-size: 13px;
   }
   .facts,
   .keys {
     grid-template-columns: minmax(0, 1fr);
   }
-  .all,
-  .go {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
+  .all {
+    flex-wrap: wrap;
   }
   .table thead {
     position: absolute;

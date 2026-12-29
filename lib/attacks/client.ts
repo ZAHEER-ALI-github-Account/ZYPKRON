@@ -13,6 +13,7 @@ export function attack(name: AttackName, loot: Loot, onProgress: (p: Progress) =
       reject(new DOMException("Stopped", "AbortError"));
     });
     worker.onmessage = ({ data }: MessageEvent<Message>) => {
+      if (signal?.aborted) return;
       if ("progress" in data) return onProgress(data.progress);
       end();
       if ("report" in data) resolve(data.report);

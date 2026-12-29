@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
+import { flushSync } from "react-dom";
 import pages from "@/components/pages/pages.module.css";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { PasswordInput, TextArea, TextButton, TextInput } from "@/components/ui/field";
@@ -16,7 +17,7 @@ import { generatePassword } from "@/lib/password";
 import { BreakRobot, type Mood } from "./break-robot";
 import styles from "./break.module.css";
 import { EvidenceView } from "./evidence";
-import { Path, type Mark } from "./path";
+import { Path, type Mark, type PathStop } from "./path";
 
 interface Result {
   prepared: Prepared;
@@ -33,10 +34,14 @@ interface Guess {
 type Busy = { id: string; progress: Progress | null } | null;
 
 const LAST = CASES.length;
+/** The name under the hexagon. The two Monoalphabetic ciphers need different ones. */
+const SHORT = CASES.map(({ cipher }) => (cipher.id === "monoalphabetic-keyword" ? "Keyword" : cipher.name.split(" (")[0]));
+/** Room for the name, the button and the result below the top of a cipher, in pixels. */
+const VIEW = 300;
 const RESULT_TEXT: Record<Outcome, string> = { broken: "Broken", partial: "Partly read", held: "Not broken" };
 const time = (ms: number) => (ms < 0.1 ? "under 0.1 ms" : ms < 1000 ? `${ms.toFixed(1)} ms` : `${(ms / 1000).toFixed(1)} s`);
 const percent = (share: number) => `${Math.floor(share * 100)}%`;
-const stopped = (e: unknown) => e instanceof DOMException && e.name === "AbortError";
+const without = <T,>(all: Record<string, T>, id: string) => Object.fromEntries(Object.entries(all).filter(([k]) => k !== id));
 /** Time to read a result in "Break all". It is never part of a measured time. */
 const READ_MS = 1500;
 const wait = (ms: number, signal: AbortSignal) =>
@@ -61,45 +66,68 @@ export function Journey({ children }: { children: ReactNode }) {
   const [error, setError] = useState("");
   const [news, setNews] = useState("");
   const control = useRef<AbortController | null>(null);
+  const path = useRef<HTMLDivElement>(null);
+  const article = useRef<HTMLElement>(null);
   useEffect(() => () => control.current?.abort(), []);
 
   const trialList = Object.values(trials);
   const held = trialList.length === TRIALS.length && trialList.every((t) => t.outcome === "held");
   const markOf = (id: string): Mark => (busy?.id === id ? "running" : (results[id]?.outcome ?? "open"));
   const lockMark: Mark = busy?.id === "graphlock" || busy?.id === "guess" ? "running" : trialList.length < TRIALS.length ? "open" : held ? "held" : "broken";
-  const stops = [
-    ...CASES.map(({ cipher }) => ({ name: cipher.name, label: String(cipher.number), mark: markOf(cipher.id) })),
-    { name: "GraphLock", label: "GL", mark: lockMark },
+  const stops: PathStop[] = [
+    ...CASES.map(({ cipher, flaw }, i) => ({ name: SHORT[i], label: String(cipher.number), flaw, mark: markOf(cipher.id) })),
+    { name: "GraphLock", label: "GL", flaw: "A weak password can be guessed", mark: lockMark },
   ];
   const shown = at < LAST ? results[CASES[at].cipher.id] : undefined;
   const lastGuess = guesses.at(-1);
   const mood: Mood = busy || (at < LAST && (tour || (shown && shown.outcome !== "held"))) || (at === LAST && lastGuess?.opened) ? "attack" : at === LAST && held ? "held" : "calm";
 
-  /** Starts one job. A second press while it runs does nothing. */
-  async function start(job: (signal: AbortSignal) => Promise<void>) {
-    if (control.current) return;
-    const mine = (control.current = new AbortController());
+  /** Ends the running job. Nothing of it can appear later, because every step looks at its signal. */
+  function cancel() {
+    control.current?.abort();
+    control.current = null;
+    setBusy(null);
+    setTour(false);
     setError("");
+    // A half finished test of GraphLock says nothing.
+    setTrials((t) => (Object.keys(t).length < TRIALS.length ? {} : t));
+  }
+
+  /** Starts one job, and ends the one before it. */
+  async function start(job: (signal: AbortSignal) => Promise<void>) {
+    cancel();
+    const mine = (control.current = new AbortController());
     try {
       await job(mine.signal);
     } catch (e) {
-      if (!stopped(e)) {
-        if (!(e instanceof Error)) throw e;
-        setError(e.message);
-      }
-    } finally {
-      control.current = null;
-      setBusy(null);
-      setTour(false);
+      if (mine.signal.aborted) return;
+      if (!(e instanceof Error)) throw e;
+      setError(e.message);
     }
+    if (control.current !== mine) return;
+    control.current = null;
+    setBusy(null);
+    setTour(false);
+  }
+
+  /** Opens a cipher and scrolls to it. The hexagons stay in view if there is room for them too. */
+  function show(i: number) {
+    flushSync(() => setAt(i));
+    const [top, stop] = [path.current!, article.current!];
+    const room = innerHeight - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+    const fits = stop.getBoundingClientRect().top - top.getBoundingClientRect().top + VIEW < room;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    (fits ? top : stop).scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
   }
 
   async function breakOne(index: number, signal: AbortSignal, input: Values) {
     const item = CASES[index];
     const { id, name } = item.cipher;
+    setResults((all) => without(all, id));
     const prepared = item.prepare(input);
     setBusy({ id, progress: null });
     const report = await attack(prepared.attack, prepared.loot, (progress) => setBusy({ id, progress }), signal);
+    signal.throwIfAborted();
     const verdict = judge(report.text, prepared.truth);
     setResults((r) => ({ ...r, [id]: { prepared, report, ...verdict } }));
     setNews(`${name}: ${RESULT_TEXT[verdict.outcome].toLowerCase()} in ${time(report.ms)}.`);
@@ -120,6 +148,7 @@ export function Journey({ children }: { children: ReactNode }) {
       setBusy({ id: "graphlock", progress: null });
       const mine = trialLoot(trial, loot);
       const report = await attack(trial.attack, mine, (progress) => setBusy({ id: "graphlock", progress }), signal);
+      signal.throwIfAborted();
       const verdict = judge(report.text, message);
       const leaked = (trial.attack === "reusedPassword" || trial.attack === "changedText") && report.text !== "";
       const outcome: Outcome = leaked ? "partial" : verdict.outcome;
@@ -130,23 +159,29 @@ export function Journey({ children }: { children: ReactNode }) {
   }
 
   async function guess(strong: boolean, signal: AbortSignal) {
+    setGuesses((g) => g.filter((x) => x.strong !== strong));
     setBusy({ id: "guess", progress: null });
     const secret = strong ? generatePassword() : password;
     const { token } = await graphLock("encrypt", message, secret, false);
     signal.throwIfAborted();
     const report = await attack("commonPasswords", { token }, (progress) => setBusy({ id: "guess", progress }), signal);
+    signal.throwIfAborted();
     const opened = report.text === message;
     setGuesses((g) => [...g.filter((x) => x.strong !== strong), { password: secret, strong, report, opened }]);
     setNews(opened ? "The password was on the list. GraphLock opened." : "No password on the list opened the message.");
     setBusy(null);
   }
 
-  const breakAll = () =>
+  const clear = () => {
+    setResults({});
+    setTrials({});
+    setGuesses([]);
+  };
+  const breakAll = () => {
+    show(0);
     start(async (signal) => {
       setTour(true);
-      setResults({});
-      setTrials({});
-      setGuesses([]);
+      clear();
       for (let i = 0; i < LAST; i++) {
         setAt(i);
         await breakOne(i, signal, values[CASES[i].cipher.id]);
@@ -159,17 +194,27 @@ export function Journey({ children }: { children: ReactNode }) {
       await wait(READ_MS, signal);
       await guess(true, signal);
     });
+  };
   const stop = () => {
-    control.current?.abort();
+    cancel();
     setNews("Stopped.");
   };
-  const go = (i: number) => {
-    if (control.current) return;
-    setError("");
-    setAt(i);
+  const reset = () => {
+    cancel();
+    clear();
+    setNews("All results are cleared.");
   };
+  /** Attacks this one and nothing else. */
+  const breakOnly = (i: number) => {
+    show(i);
+    start(i < LAST ? (signal) => breakOne(i, signal, values[CASES[i].cipher.id]) : runTrials);
+  };
+  const look = (i: number) => {
+    cancel();
+    show(i);
+  };
+  const testing = busy?.id === "graphlock" && !tour;
 
-  const working = busy !== null || tour;
   return (
     <>
       {/* On phones the robot stays at the top for as long as this part is on the screen. */}
@@ -181,10 +226,13 @@ export function Journey({ children }: { children: ReactNode }) {
           Twelve ciphers, twelve real attacks. Each one runs in your browser and sees only what an attacker would see, <strong>never the key</strong>. Every
           weakness led to the next idea, and the last stop is GraphLock.
         </p>
-        <Path stops={stops} at={at} onPick={go} />
+        <div ref={path}>
+          <Path stops={stops} at={at} onPick={breakOnly} />
+        </div>
         <div className={styles.all}>
-          {working ? <Button onClick={stop}>Stop</Button> : <Button onClick={breakAll}>Break all</Button>}
-          <p>Goes through all stops, with a short pause to read each result. The pauses are not part of the times.</p>
+          <Button onClick={tour ? stop : breakAll}>{tour ? "Stop" : "Break all"}</Button>
+          <Button onClick={reset}>Reset</Button>
+          <p>Press a hexagon to break only that cipher. Break all goes from 1 to GraphLock, with pauses that are not part of the times.</p>
         </div>
         <p role="status" className="sr-only">
           {news}
@@ -193,55 +241,32 @@ export function Journey({ children }: { children: ReactNode }) {
         {at < LAST ? (
           <Stop
             key={CASES[at].cipher.id}
+            ref={article}
             index={at}
             values={values[CASES[at].cipher.id]}
             onChange={(v) => {
               const { id } = CASES[at].cipher;
+              cancel();
               setValues((all) => ({ ...all, [id]: v }));
-              setResults((all) => Object.fromEntries(Object.entries(all).filter(([k]) => k !== id)));
-              setError("");
+              setResults((all) => without(all, id));
             }}
             result={shown}
             busy={busy}
-            working={working}
+            locked={tour}
             error={error}
-            onBreak={() => start((signal) => breakOne(at, signal, values[CASES[at].cipher.id]))}
-            onNext={() => go(at + 1)}
+            onBreak={() => breakOnly(at)}
+            onNext={() => look(at + 1)}
           />
         ) : (
-          <article aria-labelledby="stop-title" className={styles.stop}>
+          <article ref={article} aria-labelledby="stop-title" className={styles.stop}>
             <h2 id="stop-title" className="title-xl">
               GraphLock
             </h2>
-            <p>
-              The same ideas, now against our own cipher. AES is switched off, so the attacks meet only GraphLock and the test is fair.
-            </p>
-            <fieldset disabled={working} className={styles.fields}>
-              <TextArea
-                label="Your message"
-                rows={4}
-                maxLength={4000}
-                value={message}
-                onChange={(e) => {
-                  setMessage(e.target.value);
-                  setTrials({});
-                  setGuesses([]);
-                }}
-              />
-              <PasswordInput
-                label="Demo password"
-                hint="Do not type a real password here. This one is weak on purpose."
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  setTrials({});
-                  setGuesses([]);
-                }}
-              />
-            </fieldset>
-            <Button look="primary" disabled={working} onClick={() => start(runTrials)}>
-              Attack GraphLock
-            </Button>
+            <div className={styles.go}>
+              <Button look="primary" onClick={testing ? stop : () => breakOnly(LAST)}>
+                {testing ? "Stop" : trialList.length === TRIALS.length ? "Attack again" : "Attack GraphLock"}
+              </Button>
+            </div>
             {error && (
               <p role="alert" className={styles.error}>
                 {error}
@@ -254,6 +279,34 @@ export function Journey({ children }: { children: ReactNode }) {
                 {held && <span>That is a good sign and not a proof. Experts have not reviewed GraphLock, so real use needs AES switched on.</span>}
               </div>
             )}
+            <p className={styles.intro}>
+              The same ideas, now against our own cipher. AES is switched off, so the attacks meet only GraphLock and the test is fair.
+            </p>
+            <fieldset disabled={tour} className={styles.fields}>
+              <TextArea
+                label="Your message"
+                rows={4}
+                maxLength={4000}
+                value={message}
+                onChange={(e) => {
+                  cancel();
+                  setMessage(e.target.value);
+                  setTrials({});
+                  setGuesses([]);
+                }}
+              />
+              <PasswordInput
+                label="Demo password"
+                hint="Do not type a real password here. This one is weak on purpose."
+                value={password}
+                onChange={(e) => {
+                  cancel();
+                  setPassword(e.target.value);
+                  setTrials({});
+                  setGuesses([]);
+                }}
+              />
+            </fieldset>
             <ol className={styles.trials}>
               {TRIALS.map((t) => (
                 <TrialItem key={t.attack} trial={t} result={trials[t.attack]} />
@@ -266,10 +319,10 @@ export function Journey({ children }: { children: ReactNode }) {
               speed of your device. Each guess has to repeat 600,000 steps.
             </p>
             <div className={styles.row}>
-              <Button disabled={working} onClick={() => start((s) => guess(false, s))}>
+              <Button onClick={() => start((s) => guess(false, s))}>
                 Guess the demo password
               </Button>
-              <Button disabled={working} onClick={() => start((s) => guess(true, s))}>
+              <Button onClick={() => start((s) => guess(true, s))}>
                 Guess a strong password
               </Button>
             </div>
@@ -311,13 +364,14 @@ function Meter({ progress }: { progress: Progress | null }) {
   );
 }
 
-function Stop({ index, values, onChange, result, busy, working, error, onBreak, onNext }: {
+function Stop({ ref, index, values, onChange, result, busy, locked, error, onBreak, onNext }: {
+  ref: Ref<HTMLElement>;
   index: number;
   values: Values;
   onChange: (v: Values) => void;
   result?: Result;
   busy: Busy;
-  working: boolean;
+  locked: boolean;
   error: string;
   onBreak: () => void;
   onNext: () => void;
@@ -325,10 +379,25 @@ function Stop({ index, values, onChange, result, busy, working, error, onBreak, 
   const item = CASES[index];
   const { cipher } = item;
   return (
-    <article aria-labelledby="stop-title" className={styles.stop}>
+    <article ref={ref} aria-labelledby="stop-title" className={styles.stop}>
       <h2 id="stop-title" className="title-xl">
         {cipher.name}
       </h2>
+      <div className={styles.go}>
+        <Button look="primary" onClick={onBreak}>
+          {result ? "Break again" : `Break ${SHORT[index]}`}
+        </Button>
+      </div>
+      {error && (
+        <p role="alert" className={styles.error}>
+          {error}
+        </p>
+      )}
+      {busy?.id === cipher.id && <Meter progress={busy.progress} />}
+      {result && <ResultView result={result} noKey={cipher.id === "rot13"} />}
+      <p className={styles.intro}>
+        <b>{item.attack}.</b> {item.method}
+      </p>
       {cipher.id === "vic" && <p>This is a simplified teaching version. The attack does not work like this against the real VIC cipher.</p>}
       <dl className={styles.facts}>
         <div>
@@ -340,7 +409,7 @@ function Stop({ index, values, onChange, result, busy, working, error, onBreak, 
           <dd>{item.weakness}</dd>
         </div>
       </dl>
-      <fieldset disabled={working} className={styles.fields}>
+      <fieldset disabled={locked} className={styles.fields}>
         {item.fields.map((f, i) => {
           const props = {
             label: f.label,
@@ -357,27 +426,11 @@ function Stop({ index, values, onChange, result, busy, working, error, onBreak, 
           return f.long ? <TextArea key={f.id} rows={3} className="min-h-20" {...props} /> : <TextInput key={f.id} {...props} />;
         })}
       </fieldset>
-      <div className={styles.go}>
-        <Button look="primary" disabled={working} onClick={onBreak}>
-          Break it
-        </Button>
-        <p>
-          <b>{item.attack}.</b> {item.method}
-        </p>
-      </div>
-      {error && (
-        <p role="alert" className={styles.error}>
-          {error}
-        </p>
-      )}
-      {busy?.id === cipher.id && <Meter progress={busy.progress} />}
-      {result && <ResultView result={result} noKey={cipher.id === "rot13"} />}
+      {result && <HowView result={result} />}
       <div className={styles.next}>
         <h3>What we needed next</h3>
         <p>{item.next}</p>
-        <Button disabled={working} onClick={onNext}>
-          {index + 1 < LAST ? `Next: ${CASES[index + 1].cipher.name.split(" (")[0]}` : "Next: GraphLock"}
-        </Button>
+        <Button onClick={onNext}>Next: {SHORT[index + 1] ?? "GraphLock"}</Button>
       </div>
     </article>
   );
@@ -414,6 +467,13 @@ function ResultView({ result: { prepared, report, outcome, share }, noKey }: { r
       {report.notes.map((n) => (
         <p key={n}>{n}</p>
       ))}
+    </section>
+  );
+}
+
+function HowView({ result: { prepared, report } }: { result: Result }) {
+  return (
+    <section aria-label="How the attack worked" className={styles.result}>
       <details>
         <summary>What the attacker had</summary>
         <dl className={styles.sees}>

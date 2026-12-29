@@ -59,4 +59,5 @@ Spec: `build.md`. Resume from the first unchecked phase.
 ## Break page notes (branch `break-page`, not merged, waiting for the user's yes)
 - `/break` runs real attacks. `lib/attacks/classical.ts` and `graphlock.ts` hold them, `cases.ts` prepares the texts on the page, and `worker.ts` gets only the loot. `cases.ts` compares the answer with the message afterwards.
 - `lib/attacks/english-data.ts` is made by `scripts/english-table.py` from eight public-domain books (counts only, no text).
-- Tests: `tests/unit/attacks.test.ts`, `tests/unit/attacks-graphlock.test.ts` and `tests/e2e/break.spec.ts`. Pictures: `node scripts/break-shots.mjs 1440` (or `390`) with the production server on 3127.
+- Tests: `tests/unit/attacks.test.ts`, `tests/unit/attacks-graphlock.test.ts` and `tests/e2e/break.spec.ts`. Pictures: `node scripts/break-shots.mjs` (four sizes) with the production server on 3127.
+- A hexagon or its button attacks only that cipher. `start` in `app/break/journey.tsx` always ends the running job first, and every step checks its signal, so nothing old can appear later. Only "Break all" goes through all stops.
